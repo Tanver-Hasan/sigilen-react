@@ -1,0 +1,104 @@
+# AGENTS.md — VerifyX React SDK
+
+Instructions for any coding agent (Cursor, Claude Code, Codex, Copilot) working in this repository. Read this file and [CONTRACT.md](./CONTRACT.md) before editing anything. CONTRACT.md is the protocol and security rulebook every VerifyX SDK shares. This file is how to work here.
+
+## This repository
+
+| | |
+| --- | --- |
+| SDK | React bindings for `@verifyx/auth` (`Tanver-Hasan/verifyx-js`): provider, hooks and route guard |
+| Status | Not bootstrapped yet. The first issue sets up the package, CI and the sample. Until it lands, the **Verify** commands don't exist. |
+| Source | `src/`. Tests: `src/**/*.test.ts(x)`, Vitest + React Testing Library + jsdom. |
+| Samples | `examples/vite-react` (Vite + React Router). Add Next.js only when an issue asks for it. |
+| Verify | `npm test` · `npm run typecheck` · `npm run build` · `npm run build --prefix examples/vite-react` |
+
+## One repository per SDK
+
+Each VerifyX SDK has its own repository, samples, CI, issues and releases:
+
+| Repository | SDK |
+| --- | --- |
+| `Tanver-Hasan/verifyx-js` | Browser core `@verifyx/auth`. Holds the canonical CONTRACT.md. |
+| `Tanver-Hasan/verifyx-react` | React adapter on `@verifyx/auth` |
+| `Tanver-Hasan/verifyx-android` | Kotlin SDK |
+| `Tanver-Hasan/verifyx-ios` | Swift package |
+
+- `CONTRACT.md` here is an **exact copy** of the one in `verifyx-js`. Don't edit it here. Change it in `verifyx-js` in its own PR, then copy it into every SDK repository.
+- Never copy another SDK's source. An adapter depends on the core as a package.
+
+## Before you edit
+
+1. **Work from an issue.** No issue means ask for one. If the issue says **Blocked by #N**, stop unless #N is merged.
+2. Branch from an up-to-date `main`: `fix/<slug>`, `feat/<slug>` or `docs/<slug>`. Use a separate worktree or clone per task, so parallel agents don't overwrite each other.
+3. Read the code you will change and find every caller. Update all callers in the same PR.
+4. Find the CONTRACT.md scenarios (`C-xx`) the change touches (see **Scenarios for this repository** below). Those are your tests.
+
+## How to work
+
+- **Test first.** Write the failing test, named with its scenario ID (for example `C-34 keeps the session on invalid_target`), run it, and see it fail. Then fix. A bug fix ships with a test that fails without it.
+- **One concern per PR.** No drive-by refactors, renames or formatting. Note anything else you notice under **Follow-ups** in the PR.
+- **Keep the public API stable** unless the issue says otherwise. Document any change in README and CHANGELOG.
+- **Fail closed.** An unexpected response, a missing claim or an unknown state is an error with a CONTRACT §10 code. It is never treated as success and never silently ignored. No empty `catch`.
+- **Never weaken a test to make it pass:** no deleting it, no skipping it, no looser assertion, no swallowed error. If a test is wrong, say so in the PR and fix it as its own change.
+- Every network call has a timeout and doesn't follow redirects while carrying a token or credential.
+- Docs: when behavior changes, update the README (and DESIGN.md if a decision changed) in the same PR.
+
+## Hard stops: ask the owner first
+
+- Any runtime dependency not listed under **Platform** below.
+- Choosing or changing a signing or hashing algorithm, a key type or a crypto library, or writing JWS/JWT crypto by hand.
+- Changing CONTRACT.md in this repository.
+- Publishing a package, tagging a release, or changing repository settings or secrets.
+- Committing to `main` directly, force-pushing a shared branch, or merging your own PR.
+
+## Write as if this repository were public
+
+The SDKs are private for now and will be open-sourced. Everything committed, and every issue and PR, must be safe to publish:
+- Don't paste private VerifyX server code, internal file paths, tenant names, real client ids, tokens or customer data into code, tests, issues or PRs.
+- Tests use a fake issuer (`https://acme.verifyx.example`). Samples use placeholders (`https://<tenant>.verifyx.example`, `<client-id>`) from a git-ignored local config.
+- Security issues are ordinary issues with the `security` label while the repository is private. Review them before it goes public.
+
+## Samples
+
+Every SDK ships at least one runnable sample in this repository (paths below). A sample:
+- Shows sign-in, the signed-in user, one API call through a grant handle, a scope check and sign-out, plus the loading, signed-out and error states.
+- Never renders, logs or stores a token itself; it goes through the SDK.
+- Builds in CI on every PR. A change to the public API updates the samples in the same PR.
+- Has a README: how to register a public client in VerifyX (redirect URI, scopes, optional API resource) and how to run it.
+
+## Platform: React
+
+**Dependencies.** `@verifyx/auth` and `react` are **peer dependencies** (React 18 and 19). Until `@verifyx/auth` is on npm, install it from a `verifyx-js` git tag. Dev only: TypeScript, Vite, Vitest, React Testing Library, jsdom, `@types/react`. Nothing else at runtime.
+
+**Rules**
+- **No protocol logic** (CONTRACT §2.9). Discovery, PKCE, token checks, refresh, storage and locking belong to `@verifyx/auth`. If the adapter needs a behavior the core lacks, file an issue in `verifyx-js` and wait for it.
+- State comes from `useSyncExternalStore(client.subscribe, client.getSnapshot, client.getServerSnapshot)`. No second cache, and no `useState` copy of the session.
+- The provider receives a client created by the app (`createAuthClient`). It never puts tokens in context or state. Hooks return the snapshot and **grant handles**, never token strings.
+- `useAuth()` exposes the snapshot plus `login`, `logout` and `getGrant`. `useGrant({ resource, scope })` wraps `getGrant` with loading and error states. `<RequireAuth>` guards a route and starts sign-in, passing the current path as a same-origin `appState`.
+- The callback route calls `handleRedirect` once (Strict Mode runs effects twice, so guard against it), then navigates to `safeReturnTo(appState)` from the core (added by Tanver-Hasan/verifyx-js#5; until then, refuse anything that is not a same-origin path).
+- Server rendering and React Server Components: the provider is a client component. A server render shows `loading` and no user (C-71).
+- Unmounting the provider doesn't destroy an app-owned client. A client the provider created is destroyed on unmount (C-51).
+- Accessibility: guards and sample screens announce loading and errors (WCAG 2.1 AA).
+
+## Scenarios for this repository
+
+The protocol scenarios are tested in `verifyx-js`. Don't re-test them here. This repository proves the adapter keeps them:
+- **C-43:** `useHasScope` is false while expired or missing, and doesn't fetch.
+- **C-51:** unmount cleans up what the provider created.
+- **C-60:** no token in context, state, props, errors or DOM. Assert it in tests by searching the rendered output for the test token.
+- **C-71:** a server render shows `loading` with no user, and hydration has no mismatch.
+- **C-07:** `<RequireAuth>` only passes same-origin paths as `appState`.
+- Sample: sign-in, callback, API call, sign-out run end to end against a mocked `@verifyx/auth` in CI.
+
+## Definition of done
+
+A PR is ready only when every box is true. The PR template repeats this list.
+
+- [ ] Linked issue; its blockers are merged.
+- [ ] Failing test first; test names carry the `C-xx` IDs; the PR lists the IDs covered.
+- [ ] The **Verify** commands pass, with the output pasted in the PR. Anything that can only run in CI (for example on a macOS runner) is named under **Not verified** and is green in CI.
+- [ ] No token, code, verifier or key in logs, errors, state or test snapshots (C-60).
+- [ ] Samples still build, and are updated if the public API changed.
+- [ ] README and CHANGELOG updated if behavior or the API changed.
+- [ ] No unlisted runtime dependency; no change to CONTRACT.md.
+- [ ] PR body sections: **Changed** (each file, why) · **Verified** (commands and results) · **Not verified** (and why) · **Follow-ups**.
