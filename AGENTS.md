@@ -10,6 +10,7 @@ Instructions for any coding agent (Cursor, Claude Code, Codex, Copilot) working 
 | Status | Not bootstrapped yet. The first issue sets up the package, CI and the sample. Until it lands, the **Verify** commands don't exist. |
 | Source | `src/`. Tests: `src/**/*.test.ts(x)`, Vitest + React Testing Library + jsdom. |
 | Samples | `examples/vite-react` (Vite + React Router). Add Next.js only when an issue asks for it. |
+| Design | [DESIGN.md](./DESIGN.md): the decisions behind this SDK and what other SDKs do. Read it before changing behavior, and update it when a decision changes. |
 | Verify | `npm test` · `npm run typecheck` · `npm run build` · `npm run build --prefix examples/vite-react` |
 
 ## One repository per SDK
@@ -99,6 +100,6 @@ A PR is ready only when every box is true. The PR template repeats this list.
 - [ ] The **Verify** commands pass, with the output pasted in the PR. Anything that can only run in CI (for example on a macOS runner) is named under **Not verified** and is green in CI.
 - [ ] No token, code, verifier or key in logs, errors, state or test snapshots (C-60).
 - [ ] Samples still build, and are updated if the public API changed.
-- [ ] README and CHANGELOG updated if behavior or the API changed.
+- [ ] README, DESIGN.md and CHANGELOG updated if behavior, a decision or the API changed.
 - [ ] No unlisted runtime dependency; no change to CONTRACT.md.
 - [ ] PR body sections: **Changed** (each file, why) · **Verified** (commands and results) · **Not verified** (and why) · **Follow-ups**.

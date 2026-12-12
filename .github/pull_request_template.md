@@ -24,5 +24,5 @@ Closes #
 - [ ] Failing test written first; test names start with the `C-xx` ID
 - [ ] No token, code, verifier or key in logs, errors, state or snapshots
 - [ ] Samples still build, and are updated if the public API changed
-- [ ] README / CHANGELOG updated if behavior or API changed
+- [ ] README / DESIGN.md / CHANGELOG updated if behavior, a decision or the API changed
 - [ ] No unlisted runtime dependency and no CONTRACT.md change
