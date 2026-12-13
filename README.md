@@ -46,6 +46,14 @@ function App() {
 
 `useSession()` returns the snapshot alone, and `loginWithPopup` and `stepUp` are on `useAuth()` too. The provider never creates or destroys the client — unmounting it only drops its subscription. The hooks never return tokens; the snapshot carries no token. When a hook does not cover a call, `useAuthClient()` returns the client itself.
 
+## Sign-in options
+
+`login`, `loginWithPopup` and `stepUp` take the core's typed `LoginOptions` / `StepUpOptions` and pass them through unchanged — every typed field (`loginHint`, `prompt`, `maxAge`, `uiLocales`, `acrValues`, `scope`, `resource`, `authorizationDetails`, `responseMode`, `organization`, `connection`, `database`, `display`, `idTokenHint`, `claims`) reaches `authorize`. There is no free-form parameter map: if it isn't on the core type, it isn't sent. `organization` here selects the organization at authorize time only; reading the signed-in organization is `useOrganization` below.
+
+## Organization
+
+`useOrganization()` returns `{ status, organization, error }` where `organization` is `{ id, name, roles }` read from the token claim maps (`org_id`, `org_name`, `org_roles`) — never from UserInfo, and only while authenticated. The `TokenSet` itself never reaches the hook result; tokens stay inside the core.
+
 ## Finish the redirect
 
 On mount the provider checks whether the URL is the sign-in callback and finishes it exactly once, even under Strict Mode. The default then navigates with `history.replaceState` to `safeReturnTo(result.appState)`, so the code and state leave the address bar. Pass `onRedirect` to navigate yourself — with React Router, put the provider inside `BrowserRouter` and hand it a `navigate` function:

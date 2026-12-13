@@ -6,4 +6,5 @@ export { useHandleRedirect, type HandleRedirectState } from "./use-handle-redire
 export { useGrant, type UseGrantRequest, type UseGrantResult } from "./use-grant.js";
 export { useHasScope } from "./use-has-scope.js";
 export { RequireAuth, type RequireAuthProps } from "./require-auth.js";
-export type { AuthClient, AuthError, ClientError, Grant, LoginOptions, LoginResult, LogoutOptions, SessionSnapshot, StepUpOptions, User } from "@verifyx/auth";
+export { useOrganization, type UseOrganizationResult } from "./use-organization.js";
+export type { AuthClient, AuthError, ClientError, Grant, LoginOptions, LoginResult, LogoutOptions, OrganizationClaims, SessionSnapshot, StepUpOptions, User } from "@verifyx/auth";

@@ -25,6 +25,7 @@ export interface FakeClientInit {
   readonly handleRedirect?: (callbackUrl?: string) => Promise<LoginResult | null>;
   readonly getGrant?: (request?: GrantRequest) => Promise<Grant>;
   readonly hasScope?: (scope: string, request?: GrantRequest) => boolean;
+  readonly getTokens?: () => Promise<TokenSet>;
 }
 
 export function createFakeClient(init: FakeClientInit = {}): {
@@ -64,6 +65,7 @@ export function createFakeClient(init: FakeClientInit = {}): {
     },
     getTokens(): Promise<TokenSet> {
       calls.getTokens += 1;
+      if (init.getTokens !== undefined) return init.getTokens();
       return Promise.resolve({
         accessToken: "AT-MARKER-c60",
         refreshToken: "RT-MARKER-c60",
