@@ -8,3 +8,4 @@
 - `useGrant({ resource, scope, allowedOrigins })` wraps `client.getGrant` with idle/loading/ready/error plus `retry()`, and `useHasScope` checks scopes synchronously with no fetch.
 - `<RequireAuth>` guards a route: renders children when authenticated, starts sign-in once with a same-origin `appState`, and surfaces redirect/login errors through `errorFallback` without looping.
 - `useOrganization()` reads `{ id, name, roles }` from the token claims once per signed-in user; `login`/`loginWithPopup`/`stepUp` pass every typed core option field through unchanged (C-09, C-16).
+- `examples/vite-react`: a runnable Vite + React Router sample covering sign-in, the callback, an API call through a grant handle, a scope check, the organization claims and sign-out, tested against a mocked `@verifyx/auth`.

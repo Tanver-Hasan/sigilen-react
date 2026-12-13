@@ -7,7 +7,7 @@ Instructions for any coding agent (Cursor, Claude Code, Codex, Copilot) working 
 | | |
 | --- | --- |
 | SDK | React bindings for `@verifyx/auth` (`Tanver-Hasan/verifyx-js`): provider, hooks and route guard |
-| Status | Pre-release. The package, toolchain and CI exist (#5). `npm run build --prefix examples/vite-react` exists once the sample lands (#10). |
+| Status | Pre-release. The package, toolchain, CI and the `examples/vite-react` sample exist (#5, #10). |
 | Source | `src/`. Tests: `src/**/*.test.ts(x)`, Vitest + React Testing Library + jsdom. |
 | Samples | `examples/vite-react` (Vite + React Router). Add Next.js only when an issue asks for it. |
 | Design | [DESIGN.md](./DESIGN.md): the decisions behind this SDK and what other SDKs do. Read it before changing behavior, and update it when a decision changes. |

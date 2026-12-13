@@ -4,7 +4,7 @@ React bindings for [`@verifyx/auth`](https://github.com/Tanver-Hasan/verifyx-js)
 
 ## Status
 
-Pre-release. The provider, session hooks, grant hooks and route guard are available; the sample app is still to come.
+Pre-release. The provider, session hooks, grant hooks and route guard are available, and a runnable [Vite + React Router sample](examples/vite-react) shows the full flow.
 
 ## Install
 
