@@ -7,7 +7,7 @@ Instructions for any coding agent (Cursor, Claude Code, Codex, Copilot) working 
 | | |
 | --- | --- |
 | SDK | React bindings for `@verifyx/auth` (`Tanver-Hasan/verifyx-js`): provider, hooks and route guard |
-| Status | Not bootstrapped yet. The first issue sets up the package, CI and the sample. Until it lands, the **Verify** commands don't exist. |
+| Status | Not bootstrapped yet. The first code issue sets up the package, CI and the sample. Until it lands, the **Verify** commands don't exist. |
 | Source | `src/`. Tests: `src/**/*.test.ts(x)`, Vitest + React Testing Library + jsdom. |
 | Samples | `examples/vite-react` (Vite + React Router). Add Next.js only when an issue asks for it. |
 | Design | [DESIGN.md](./DESIGN.md): the decisions behind this SDK and what other SDKs do. Read it before changing behavior, and update it when a decision changes. |
@@ -69,23 +69,23 @@ Every SDK ships at least one runnable sample in this repository (paths below). A
 
 ## Platform: React
 
-**Dependencies.** `@verifyx/auth` and `react` are **peer dependencies** (React 18 and 19). Until `@verifyx/auth` is on npm, install it from a `verifyx-js` git tag. Dev only: TypeScript, Vite, Vitest, React Testing Library, jsdom, `@types/react`. Nothing else at runtime.
+**Dependencies.** `@verifyx/auth` and `react` are **peer dependencies** (`@verifyx/auth` `^0.1.0-0`, React 18 and 19). Until `@verifyx/auth` is on npm, it is also a dev dependency on the verifyx-js GitHub Release tarball. Dev only: TypeScript, Vite, Vitest, React Testing Library, jsdom, `@types/react`. Nothing else at runtime.
 
 **Rules**
 - **No protocol logic** (CONTRACT §2.9). Discovery, PKCE, token checks, refresh, storage and locking belong to `@verifyx/auth`. If the adapter needs a behavior the core lacks, file an issue in `verifyx-js` and wait for it.
 - State comes from `useSyncExternalStore(client.subscribe, client.getSnapshot, client.getServerSnapshot)`. No second cache, and no `useState` copy of the session.
-- The provider receives a client created by the app (`createAuthClient`). It never puts tokens in context or state. Hooks return the snapshot and **grant handles**, never token strings.
-- `useAuth()` exposes the snapshot plus `login`, `logout` and `getGrant`. `useGrant({ resource, scope })` wraps `getGrant` with loading and error states. `<RequireAuth>` guards a route and starts sign-in, passing the current path as a same-origin `appState`.
-- The callback route calls `handleRedirect` once (Strict Mode runs effects twice, so guard against it), then navigates to `safeReturnTo(appState)` from the core (added by Tanver-Hasan/verifyx-js#5; until then, refuse anything that is not a same-origin path).
+- The provider takes only a client created by the app (`createAuthClient`). It never puts tokens in context or state. Hooks return the snapshot and **grant handles**, never token strings.
+- `useAuth()` exposes the snapshot plus `login`, `loginWithPopup`, `logout` and `stepUp`. `useGrant({ resource, scope })` wraps `getGrant` with loading and error states. `<RequireAuth>` guards a route and starts sign-in, passing the current path as a same-origin `appState`.
+- The provider calls `handleRedirect` once when the page is a callback (or `useHandleRedirect` does, with `handleRedirect={false}`), then navigates to `safeReturnTo(appState)` from the core. Strict Mode runs effects twice; the core shares one redemption for concurrent calls on the same callback URL (Tanver-Hasan/verifyx-js#31), and the provider still guards against calling it twice.
 - Server rendering and React Server Components: the provider is a client component. A server render shows `loading` and no user (C-71).
-- Unmounting the provider doesn't destroy an app-owned client. A client the provider created is destroyed on unmount (C-51).
+- The client is app-owned: the provider never creates one and never destroys it on unmount (C-51).
 - Accessibility: guards and sample screens announce loading and errors (WCAG 2.1 AA).
 
 ## Scenarios for this repository
 
 The protocol scenarios are tested in `verifyx-js`. Don't re-test them here. This repository proves the adapter keeps them:
 - **C-43:** `useHasScope` is false while expired or missing, and doesn't fetch.
-- **C-51:** unmount cleans up what the provider created.
+- **C-51:** unmount removes the provider's subscriptions and never destroys the app's client.
 - **C-60:** no token in context, state, props, errors or DOM. Assert it in tests by searching the rendered output for the test token.
 - **C-71:** a server render shows `loading` with no user, and hydration has no mismatch.
 - **C-07:** `<RequireAuth>` only passes same-origin paths as `appState`.

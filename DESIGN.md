@@ -13,12 +13,18 @@ This package connects React to `@verifyx/auth` (`Tanver-Hasan/verifyx-js`). The 
 ```tsx
 const auth = createAuthClient({ issuer, clientId, redirectUri, resource, scope }); // from @verifyx/auth
 
-<VerifyXProvider client={auth}>
+// The provider finishes the redirect on whichever route the callback lands on.
+<VerifyXProvider client={auth} onRedirect={(result) => navigate(safeReturnTo(result.appState))}>
   <Routes>
-    <Route path="/callback" element={<AuthCallback fallback={<Spinner />} />} />
     <Route path="/orders" element={<RequireAuth><Orders /></RequireAuth>} />
   </Routes>
 </VerifyXProvider>
+
+// Or opt out with handleRedirect={false} and finish it on a dedicated route:
+function Callback() {
+  const { status, result, error } = useHandleRedirect();
+  // ...
+}
 
 function Orders() {
   const { status, user, login, logout } = useAuth();          // snapshot + actions, no tokens
@@ -30,18 +36,27 @@ function Orders() {
 
 | Export | What it does |
 | --- | --- |
-| `VerifyXProvider` | Puts an app-created client in context. If it is given options instead, it creates the client and destroys it on unmount. |
-| `useAuth()` | `useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)`, plus `login(options)`, `logout(options)`, `getGrant(request)` |
-| `useGrant(request)` | Calls `getGrant` and returns `{ status: "loading" \| "ready" \| "error", grant, error }`. Re-runs when `resource` or `scope` change. |
+| `VerifyXProvider({ client, onRedirect?, handleRedirect? })` | Puts an app-created client in context. On mount, when the URL is a callback, it finishes the redirect once and calls `onRedirect(result)`. The default is `history.replaceState` to `safeReturnTo(result.appState)`. `handleRedirect={false}` turns this off. |
+| `useAuth()` | The snapshot (`useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)`), `isLoading`, `isAuthenticated`, `login`, `loginWithPopup`, `logout` and `stepUp` (the core's option types, with no extra parameter map), and `pending` for the action this hook started. |
+| `useSession()` | The session snapshot only. |
+| `useAuthClient()` | The client itself, for the rare call no hook covers. Never a token string. |
+| `useGrant(request)` | Calls `getGrant` and returns `{ status: "idle" \| "loading" \| "ready" \| "error", grant, error, retry }`. `idle` while signed out. Re-runs when `resource`, `scope` or the signed-in `sub` change. Never reads the token. |
 | `useHasScope(scope, request)` | The core's `hasScope`, re-evaluated on every snapshot change. Never touches the network. |
+| `useHandleRedirect()` | With `handleRedirect={false}`: finishes the redirect once on a callback route and returns `{ status, result, error }`. |
 | `<RequireAuth>` | Renders its children when authenticated. Otherwise calls `login({ appState: <current same-origin path> })`. Shows `fallback` while loading. |
-| `<AuthCallback>` | Calls `handleRedirect` once, then navigates to `safeReturnTo(appState)`. Shows `fallback` and `errorElement`. |
 
-The package depends on no router. `<RequireAuth>` and `<AuthCallback>` take a `navigate` function. A small `react-router` example lives in the sample, not in the package.
+The package depends on no router. `<RequireAuth>` and `onRedirect` take the app's `navigate` function. A small `react-router` example lives in the sample, not in the package.
+
+## Packaging
+
+- ESM only, with `"use client"` on the entry.
+- Peer dependencies: `react` 18.2+ or 19, and `@verifyx/auth`. No router.
 
 ## Decisions
 
-**The client is created by the app.** The provider doesn't hide `createAuthClient`. One client per app, created outside React, survives re-renders, Strict Mode double effects and route changes. It's also the same object non-React code (an API layer, a service worker message handler) can use.
+**The client is created by the app, and the provider never destroys it.** The provider doesn't hide `createAuthClient`. One client per app, created outside React, survives re-renders, Strict Mode double effects and route changes. It's also the same object non-React code (an API layer, a service worker message handler) can use. The provider takes a client only — never options — because React 18 Strict Mode unmounts and remounts, and a provider-owned client would be destroyed and then reused after `destroy()`.
+
+**The provider finishes the redirect.** No callback route is needed. On mount, the provider checks `isAuthorizationCallback(location.href)` and calls `handleRedirect` once per callback URL. An app that wants a dedicated route sets `handleRedirect={false}` and uses `useHandleRedirect`, which shares the same guard. Strict Mode runs effects twice; the core now shares one in-flight redemption for concurrent calls on the same URL (Tanver-Hasan/verifyx-js#31), and the provider still guards so `handleRedirect` is not invoked twice.
 
 **No tokens in React.** Context, state, props and hook results hold the snapshot and grant handles only. A token string in React state ends up in DevTools, error boundaries, logging middleware and serialized state. `useGrant` returns a handle whose `fetch` adds the token at call time.
 
@@ -49,22 +64,25 @@ The package depends on no router. `<RequireAuth>` and `<AuthCallback>` take a `n
 
 **Server rendering shows `loading`.** `getServerSnapshot` always returns `loading` with no user, so a server render never shows a user the server didn't verify, and hydration doesn't mismatch. Server-side sessions (Next.js App Router, Remix, React Router framework mode) need an HttpOnly-cookie server SDK, not this package.
 
-**Callbacks run once.** React 18+ Strict Mode runs effects twice in development. `<AuthCallback>` keeps a module-level guard keyed by the callback URL, so the code isn't redeemed twice. A second redemption fails and looks like a bug.
-
-**Return paths are same-origin.** `<RequireAuth>` passes `location.pathname + search + hash` as `appState`. `<AuthCallback>` navigates only through the core's `safeReturnTo`, which refuses anything else (CONTRACT §2.7).
+**Return paths are same-origin.** `<RequireAuth>` passes `location.pathname + search + hash` as `appState`. After the redirect, the app navigates only through the core's `safeReturnTo`, which refuses anything else (CONTRACT §2.7).
 
 ## What other React SDKs do
 
 | SDK | Kept | Not copied |
 | --- | --- | --- |
-| [Auth0 React](https://github.com/auth0/auth0-react) | Provider + `useAuth0` + `withAuthenticationRequired` over a framework-agnostic core (`auth0-spa-js`). | `getAccessTokenSilently()` returning a token string to components; a provider that owns the client's options. |
-| [react-oidc-context](https://github.com/authts/react-oidc-context) | A thin context over a core library (`oidc-client-ts`); `onSigninCallback` to clean the URL. | A `user` object in context that carries the tokens. |
-| [Okta React](https://github.com/okta/okta-react) | An app-created client passed to the provider (`<Security oktaAuth={...}>`); a `LoginCallback` component. | A dependency on a specific router version. |
-| [MSAL React](https://github.com/AzureAD/microsoft-authentication-library-for-js/tree/dev/lib/msal-react) | An app-created client (`MsalProvider instance={...}`); authenticated and unauthenticated templates. | Token acquisition as a component concern (`acquireTokenSilent` in components). |
-| [Clerk React](https://clerk.com/docs/references/react/overview) | `useSyncExternalStore` with a server snapshot; hooks that return state, not tokens. | `getToken()` as the main way to call APIs. |
+| [Auth0 React](https://github.com/auth0/auth0-react) 2.31.0 | A provider over `auth0-spa-js`, which now also accepts a pre-built `client` prop; the redirect is handled inside the provider behind a `didInitialise` ref; it ships `'use client'`; `useAuth0Suspense` needs React 19. | `getAccessTokenSilently()` token strings. |
+| [react-oidc-context](https://github.com/authts/react-oidc-context) 3.3.1 on `oidc-client-ts` 3.5 | Thin context; `hasAuthParams`; `withAuthenticationRequired`; `useAutoSignin`; `onSigninCallback`. | `user.access_token` in context; its docs suggest `localStorage`. |
+| [MSAL React](https://github.com/AzureAD/microsoft-authentication-library-for-js/tree/dev/lib/msal-react) 5.9.0 | `MsalProvider instance={...}`; `AuthenticatedTemplate`/`UnauthenticatedTemplate`; interaction status. | Token acquisition left to components. |
+| [Okta React](https://github.com/okta/okta-react) 6.11.0 | An app-created client; a `restoreOriginalUri` callback. | A peer dependency on `react-router-dom`. |
+| [AXA react-oidc](https://github.com/AxaFrance/react-oidc) 7.30.5 | `useOidcFetchForResource`, a fetch per resource like our grant handle. | Service-worker token storage (RFC 10017). |
+| [Logto React](https://github.com/logto-io/js) 4.1.3 | `useHandleSignInCallback`, a dedicated callback hook. | — |
+| [Kinde React](https://github.com/kinde-oss/kinde-auth-react) 5.14.0 | Router helpers in a separate `react-router` subpath export. | Activity-timeout timers. |
 
 ## Deferred
 
+- A Suspense hook (`useAuth0Suspense`-style): add it once React's `use()` patterns settle for this kind of store.
+- `Authenticated`/`Unauthenticated` components.
+- My Account hooks.
+- A `react-router` subpath export.
 - Next.js and other server-rendered frameworks: these need a server SDK with HttpOnly cookie sessions. Until then, the React package is for client-rendered apps.
 - React Native: a separate SDK on the native platforms.
-- A Suspense-based `useGrant`: add it once React's `use()` patterns settle for this kind of store.

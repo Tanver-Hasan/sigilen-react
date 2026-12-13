@@ -1,0 +1,19 @@
+name: Contract
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: CONTRACT.md matches verifyx-js main
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/Tanver-Hasan/verifyx-js/main/CONTRACT.md -o /tmp/CONTRACT.md
+          diff -u /tmp/CONTRACT.md CONTRACT.md
