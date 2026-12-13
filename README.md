@@ -4,7 +4,7 @@ React bindings for [`@verifyx/auth`](https://github.com/Tanver-Hasan/verifyx-js)
 
 ## Status
 
-Pre-release. The provider, session hooks and grant hooks are available; the route guard and sample app are still to come.
+Pre-release. The provider, session hooks, grant hooks and route guard are available; the sample app is still to come.
 
 ## Install
 
@@ -65,6 +65,8 @@ A rejection the core doesn't put on the session snapshot (for example `invalid_s
 
 If the app owns a dedicated callback route instead, set `handleRedirect={false}` on the provider and call `useHandleRedirect()` there. It returns `{ status: "loading" | "done" | "error", result, error }`, calls `handleRedirect` once, and does not navigate — the route does.
 
+While a callback redemption is in flight, `useAuth().redirecting` is `true` — the snapshot may already be `anonymous` again because the core clears the callback parameters before finishing the exchange.
+
 ## Call an API
 
 `useGrant` returns a grant handle for an API resource. Call `grant.fetch(url)` on it: the token is added at call time and refreshed as needed by the core, and `fetch` refuses any origin outside the grant's `allowedOrigins`. The hook never exposes a token string.
@@ -87,6 +89,27 @@ export function Orders() {
 The request fields (`resource`, `scope`, `allowedOrigins`) are compared by value, so an inline object literal doesn't cause repeated calls. Signing out, switching user or changing the request drops the old grant immediately — a stale grant is never rendered — and `retry()` re-runs `getGrant` after an error.
 
 `useHasScope(scope, { resource })` is a synchronous check against the current token store — it never fetches and is `false` while a scope is missing or expired. There is no expiry timer (CONTRACT §4.3): an expiry that doesn't change the store shows up on the next render caused by something else.
+
+## Protect a route
+
+`<RequireAuth>` renders its children when the session is authenticated. Otherwise it starts sign-in once, with `appState` set to the current same-origin path (or `returnTo`), and shows `fallback` inside a `role="status"` region. With React Router:
+
+```tsx
+import { RequireAuth } from "@verifyx/react";
+
+<Route
+  path="/orders"
+  element={
+    <RequireAuth fallback={<p>Checking sign-in…</p>} errorFallback={(e) => <p>Sign-in failed: {e.code}</p>}>
+      <Orders />
+    </RequireAuth>
+  }
+/>
+```
+
+- `loginOptions` passes `organization`, `connection`, `prompt` and friends through to `login`; `appState` is always the guard's own same-origin path.
+- A failed callback (`useAuth().redirectError`) or a rejected `login` renders `errorFallback` inside `role="alert"`, or the `fallback` when `errorFallback` isn't given. The guard never retries on its own: auto-signing-in again after a failed callback would loop across full page loads.
+- While the provider is still finishing a callback URL, the guard waits instead of starting a second sign-in that would abandon the code being redeemed.
 
 ## Develop
 
