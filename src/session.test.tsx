@@ -3,7 +3,7 @@ import { act, render, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthError, type AuthClient, type SessionSnapshot } from "@verifyx/auth";
 import { useAuth, useAuthClient, useSession } from "./hooks.js";
-import { VerifyXProvider } from "./provider.jsx";
+import { VerifyXProvider } from "./provider.js";
 import { createFakeClient } from "./test-utils/fake-client.js";
 
 const ADA: SessionSnapshot = { status: "authenticated", user: { sub: "user-1", name: "Ada" }, error: null };

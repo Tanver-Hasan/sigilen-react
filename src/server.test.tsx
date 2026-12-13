@@ -3,7 +3,7 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { useSession } from "./hooks.js";
-import { VerifyXProvider } from "./provider.jsx";
+import { VerifyXProvider } from "./provider.js";
 import { createFakeClient } from "./test-utils/fake-client.js";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
