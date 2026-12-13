@@ -1,5 +1,5 @@
 import { AuthError, createAccount } from "@verifyx/auth";
-import type { AuthClient, LoginOptions, LoginResult, LogoutOptions, SessionSnapshot, StepUpOptions, TokenSet } from "@verifyx/auth";
+import type { AuthClient, Grant, GrantRequest, LoginOptions, LoginResult, LogoutOptions, SessionSnapshot, StepUpOptions, TokenSet } from "@verifyx/auth";
 
 export const SERVER_SNAPSHOT: SessionSnapshot = Object.freeze({ status: "loading", user: null, error: null });
 
@@ -11,6 +11,8 @@ export interface FakeCalls {
   readonly logout: (LogoutOptions | undefined)[];
   readonly stepUp: (StepUpOptions | undefined)[];
   readonly handleRedirect: (string | undefined)[];
+  readonly getGrant: (GrantRequest | undefined)[];
+  readonly hasScope: { scope: string; request: GrantRequest | undefined }[];
   getTokens: number;
 }
 
@@ -21,6 +23,8 @@ export interface FakeClientInit {
   readonly logout?: (options?: LogoutOptions) => Promise<void>;
   readonly stepUp?: (options?: StepUpOptions) => Promise<void>;
   readonly handleRedirect?: (callbackUrl?: string) => Promise<LoginResult | null>;
+  readonly getGrant?: (request?: GrantRequest) => Promise<Grant>;
+  readonly hasScope?: (scope: string, request?: GrantRequest) => boolean;
 }
 
 export function createFakeClient(init: FakeClientInit = {}): {
@@ -33,7 +37,7 @@ export function createFakeClient(init: FakeClientInit = {}): {
   let snapshot = init.snapshot ?? { status: "anonymous", user: null, error: null };
   let isDestroyed = false;
   const listeners = new Set<() => void>();
-  const calls: FakeCalls = { startLogin: [], startLoginPopup: [], logout: [], stepUp: [], handleRedirect: [], getTokens: 0 };
+  const calls: FakeCalls = { startLogin: [], startLoginPopup: [], logout: [], stepUp: [], handleRedirect: [], getGrant: [], hasScope: [], getTokens: 0 };
 
   const client: AuthClient = {
     startLogin(options?: LoginOptions): Promise<void> {
@@ -54,7 +58,10 @@ export function createFakeClient(init: FakeClientInit = {}): {
       return init.handleRedirect !== undefined ? init.handleRedirect(callbackUrl) : Promise.resolve(null);
     },
     finishLogin: notUsed,
-    getGrant: notUsed,
+    getGrant(request?: GrantRequest): Promise<Grant> {
+      calls.getGrant.push(request);
+      return init.getGrant !== undefined ? init.getGrant(request) : notUsed();
+    },
     getTokens(): Promise<TokenSet> {
       calls.getTokens += 1;
       return Promise.resolve({
@@ -65,7 +72,10 @@ export function createFakeClient(init: FakeClientInit = {}): {
         idClaims: {},
       });
     },
-    hasScope: () => false,
+    hasScope(scope: string, request?: GrantRequest): boolean {
+      calls.hasScope.push({ scope, request });
+      return init.hasScope !== undefined ? init.hasScope(scope, request) : false;
+    },
     fetchUser: notUsed,
     fetch: notUsed,
     account: createAccount({
