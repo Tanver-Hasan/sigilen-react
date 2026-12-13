@@ -43,5 +43,12 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Sample app
+        if: matrix.react == 19
+        run: npm ci --prefix examples/vite-react
+      - if: matrix.react == 19
+        run: npm test --prefix examples/vite-react
+      - if: matrix.react == 19
+        run: npm run build --prefix examples/vite-react
       - run: npx publint
       - run: npx attw --pack . --profile esm-only
