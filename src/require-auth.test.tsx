@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { StrictMode, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthError, type LoginResult, type SessionSnapshot } from "@verifyx/auth";
@@ -12,7 +12,6 @@ const LOADING: SessionSnapshot = { status: "loading", user: null, error: null };
 const CALLBACK = "/callback?code=c1&state=s1&iss=https://acme.verifyx.example";
 
 afterEach(() => {
-  cleanup();
   window.history.replaceState(null, "", "/");
   vi.restoreAllMocks();
 });
@@ -131,6 +130,38 @@ describe("RequireAuth", () => {
     await act(async () => {});
     expect(calls.handleRedirect.length).toBe(1);
     expect(calls.startLogin).toEqual([]);
+  });
+
+  it("C-05 does not start sign-in while the provider is redeeming a cleared callback", async () => {
+    window.history.replaceState(null, "", CALLBACK);
+    let resolveRedemption: (result: LoginResult) => void = () => {};
+    const redemption = new Promise<LoginResult>((resolve) => {
+      resolveRedemption = resolve;
+    });
+    const fake = createFakeClient({
+      snapshot: LOADING,
+      // Like the core: the query is stripped before the token exchange finishes.
+      handleRedirect: () => {
+        window.history.replaceState(null, "", "/callback");
+        return redemption;
+      },
+    });
+    render(
+      <VerifyXProvider client={fake.client}>
+        <Guard />
+      </VerifyXProvider>,
+    );
+    await act(async () => {});
+    act(() => fake.setSnapshot(ANON));
+    await act(async () => {});
+    expect(fake.calls.handleRedirect.length).toBe(1);
+    expect(fake.calls.startLogin).toEqual([]);
+    act(() => {
+      fake.setSnapshot(ADA);
+      resolveRedemption({ snapshot: ADA });
+    });
+    await waitFor(() => expect(screen.getByText("secret")).toBeTruthy());
+    expect(fake.calls.startLogin).toEqual([]);
   });
 
   it("renders errorFallback with the code after a login rejection and doesn't retry", async () => {

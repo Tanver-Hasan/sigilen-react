@@ -12,7 +12,7 @@ export interface RequireAuthProps {
 }
 
 export function RequireAuth({ children, fallback, errorFallback, loginOptions, returnTo }: RequireAuthProps) {
-  const { isAuthenticated, status, redirectError, pending, login } = useAuth();
+  const { isAuthenticated, status, redirectError, redirecting, pending, login } = useAuth();
   const started = useRef(false);
   const [loginError, setLoginError] = useState<AuthError | null>(null);
 
@@ -20,6 +20,7 @@ export function RequireAuth({ children, fallback, errorFallback, loginOptions, r
     if (started.current) return;
     if (status !== "anonymous") return;
     if (redirectError !== null) return;
+    if (redirecting) return;
     if (typeof window !== "undefined" && isAuthorizationCallback(window.location.href)) return;
     if (pending !== null) return;
     started.current = true;
@@ -27,7 +28,7 @@ export function RequireAuth({ children, fallback, errorFallback, loginOptions, r
     login({ ...loginOptions, appState }).then(undefined, (error: unknown) => {
       setLoginError(toAuthError(error));
     });
-  }, [status, redirectError, pending, login, loginOptions, returnTo]);
+  }, [status, redirectError, redirecting, pending, login, loginOptions, returnTo]);
 
   if (isAuthenticated) return <>{children}</>;
   const error = redirectError ?? loginError;

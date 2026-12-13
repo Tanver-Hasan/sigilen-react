@@ -4,6 +4,7 @@ import type { AuthClient, AuthError } from "@verifyx/auth";
 export interface VerifyXContextValue {
   readonly client: AuthClient;
   readonly redirectError: AuthError | null;
+  readonly redirecting: boolean;
 }
 
 export const VerifyXContext = createContext<VerifyXContextValue | null>(null);
@@ -22,4 +23,12 @@ export function useRedirectError(): AuthError | null {
     throw new Error("useRedirectError must be used inside <VerifyXProvider>.");
   }
   return value.redirectError;
+}
+
+export function useRedirecting(): boolean {
+  const value = useContext(VerifyXContext);
+  if (value === null) {
+    throw new Error("useRedirecting must be used inside <VerifyXProvider>.");
+  }
+  return value.redirecting;
 }

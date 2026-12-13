@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { AuthClient, AuthError, LoginOptions, LoginResult, LogoutOptions, SessionSnapshot, StepUpOptions } from "@verifyx/auth";
-import { useClient, useRedirectError } from "./context.js";
+import { useClient, useRedirectError, useRedirecting } from "./context.js";
 
 export type AuthAction = "login" | "popup" | "logout" | "stepUp";
 
@@ -9,6 +9,7 @@ export interface UseAuthResult extends SessionSnapshot {
   readonly isAuthenticated: boolean;
   readonly pending: AuthAction | null;
   readonly redirectError: AuthError | null;
+  readonly redirecting: boolean;
   login(options?: LoginOptions): Promise<void>;
   loginWithPopup(options?: LoginOptions): Promise<LoginResult>;
   logout(options?: LogoutOptions): Promise<void>;
@@ -28,6 +29,7 @@ export function useAuth(): UseAuthResult {
   const client = useClient("useAuth");
   const snapshot = useSyncExternalStore(client.subscribe, client.getSnapshot, client.getServerSnapshot);
   const redirectError = useRedirectError();
+  const redirecting = useRedirecting();
   const [pending, setPending] = useState<AuthAction | null>(null);
   const mounted = useRef(true);
   useEffect(() => {
@@ -69,11 +71,12 @@ export function useAuth(): UseAuthResult {
       isAuthenticated: snapshot.status === "authenticated",
       pending,
       redirectError,
+      redirecting,
       login,
       loginWithPopup,
       logout,
       stepUp,
     }),
-    [snapshot, pending, redirectError, login, loginWithPopup, logout, stepUp],
+    [snapshot, pending, redirectError, redirecting, login, loginWithPopup, logout, stepUp],
   );
 }

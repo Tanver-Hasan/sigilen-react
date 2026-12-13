@@ -65,6 +65,8 @@ A rejection the core doesn't put on the session snapshot (for example `invalid_s
 
 If the app owns a dedicated callback route instead, set `handleRedirect={false}` on the provider and call `useHandleRedirect()` there. It returns `{ status: "loading" | "done" | "error", result, error }`, calls `handleRedirect` once, and does not navigate — the route does.
 
+While a callback redemption is in flight, `useAuth().redirecting` is `true` — the snapshot may already be `anonymous` again because the core clears the callback parameters before finishing the exchange.
+
 ## Call an API
 
 `useGrant` returns a grant handle for an API resource. Call `grant.fetch(url)` on it: the token is added at call time and refreshed as needed by the core, and `fetch` refuses any origin outside the grant's `allowedOrigins`. The hook never exposes a token string.

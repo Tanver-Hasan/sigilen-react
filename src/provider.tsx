@@ -13,22 +13,33 @@ export interface VerifyXProviderProps {
 
 export function VerifyXProvider({ client, onRedirect, handleRedirect = true, children }: VerifyXProviderProps) {
   const [redirectError, setRedirectError] = useState<AuthError | null>(null);
+  const [redirecting, setRedirecting] = useState(
+    () => handleRedirect && typeof window !== "undefined" && isAuthorizationCallback(window.location.href),
+  );
   const onRedirectRef = useRef(onRedirect);
   onRedirectRef.current = onRedirect;
 
   useEffect(() => {
-    if (handleRedirect === false || typeof window === "undefined") return;
+    if (handleRedirect === false || typeof window === "undefined") {
+      setRedirecting(false);
+      return;
+    }
     const url = window.location.href;
-    if (!isAuthorizationCallback(url)) return;
+    if (!isAuthorizationCallback(url)) {
+      setRedirecting(false);
+      return;
+    }
     let active = true;
     finishRedirectOnce(client, url).then(
       (result) => {
         if (!active) return;
+        setRedirecting(false);
         setRedirectError(null);
         if (result !== null) (onRedirectRef.current ?? defaultOnRedirect)(result);
       },
       (error: unknown) => {
         if (!active) return;
+        setRedirecting(false);
         setRedirectError(toAuthError(error));
       },
     );
@@ -37,6 +48,6 @@ export function VerifyXProvider({ client, onRedirect, handleRedirect = true, chi
     };
   }, [client, handleRedirect]);
 
-  const value = useMemo<VerifyXContextValue>(() => ({ client, redirectError }), [client, redirectError]);
+  const value = useMemo<VerifyXContextValue>(() => ({ client, redirectError, redirecting }), [client, redirectError, redirecting]);
   return <VerifyXContext.Provider value={value}>{children}</VerifyXContext.Provider>;
 }
