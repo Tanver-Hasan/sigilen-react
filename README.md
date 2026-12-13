@@ -8,9 +8,10 @@ Pre-release. The provider, session hooks, grant hooks and route guard are availa
 
 ## Install
 
-`@verifyx/auth` is a peer dependency and is not on npm yet; install it from the GitHub Release tarball. This package is not released yet either.
+`@verifyx/auth` is a peer dependency and is not on npm yet; install both packages from their GitHub Release tarballs. This repository is private for now, so the `@verifyx/react` download needs a GitHub token with access (for example `gh release download v0.1.0-alpha.0 -R Tanver-Hasan/verifyx-react`); the `@verifyx/auth` tarball is public.
 
 ```bash
+npm install https://github.com/Tanver-Hasan/verifyx-react/releases/download/v0.1.0-alpha.0/verifyx-react-0.1.0-alpha.0.tgz
 npm install https://github.com/Tanver-Hasan/verifyx-js/releases/download/v0.1.0-alpha.0/verifyx-auth-0.1.0-alpha.0.tgz
 ```
 
