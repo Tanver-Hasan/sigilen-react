@@ -10,6 +10,7 @@ export interface FakeCalls {
   readonly startLoginPopup: (LoginOptions | undefined)[];
   readonly logout: (LogoutOptions | undefined)[];
   readonly stepUp: (StepUpOptions | undefined)[];
+  readonly handleRedirect: (string | undefined)[];
   getTokens: number;
 }
 
@@ -19,6 +20,7 @@ export interface FakeClientInit {
   readonly startLoginPopup?: (options?: LoginOptions) => Promise<LoginResult>;
   readonly logout?: (options?: LogoutOptions) => Promise<void>;
   readonly stepUp?: (options?: StepUpOptions) => Promise<void>;
+  readonly handleRedirect?: (callbackUrl?: string) => Promise<LoginResult | null>;
 }
 
 export function createFakeClient(init: FakeClientInit = {}): {
@@ -31,7 +33,7 @@ export function createFakeClient(init: FakeClientInit = {}): {
   let snapshot = init.snapshot ?? { status: "anonymous", user: null, error: null };
   let isDestroyed = false;
   const listeners = new Set<() => void>();
-  const calls: FakeCalls = { startLogin: [], startLoginPopup: [], logout: [], stepUp: [], getTokens: 0 };
+  const calls: FakeCalls = { startLogin: [], startLoginPopup: [], logout: [], stepUp: [], handleRedirect: [], getTokens: 0 };
 
   const client: AuthClient = {
     startLogin(options?: LoginOptions): Promise<void> {
@@ -47,7 +49,10 @@ export function createFakeClient(init: FakeClientInit = {}): {
       calls.startLoginPopup.push(options);
       return init.startLoginPopup !== undefined ? init.startLoginPopup(options) : Promise.resolve({ snapshot });
     },
-    handleRedirect: notUsed,
+    handleRedirect(callbackUrl?: string): Promise<LoginResult | null> {
+      calls.handleRedirect.push(callbackUrl);
+      return init.handleRedirect !== undefined ? init.handleRedirect(callbackUrl) : Promise.resolve(null);
+    },
     finishLogin: notUsed,
     getGrant: notUsed,
     getTokens(): Promise<TokenSet> {

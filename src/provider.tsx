@@ -1,12 +1,42 @@
-import type { ReactNode } from "react";
-import type { AuthClient } from "@verifyx/auth";
-import { VerifyXContext } from "./context.js";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { isAuthorizationCallback } from "@verifyx/auth";
+import type { AuthClient, AuthError, LoginResult } from "@verifyx/auth";
+import { VerifyXContext, type VerifyXContextValue } from "./context.js";
+import { defaultOnRedirect, finishRedirectOnce, toAuthError } from "./redirect.js";
 
 export interface VerifyXProviderProps {
   readonly client: AuthClient;
+  readonly onRedirect?: (result: LoginResult) => void;
+  readonly handleRedirect?: boolean;
   readonly children?: ReactNode;
 }
 
-export function VerifyXProvider({ client, children }: VerifyXProviderProps) {
-  return <VerifyXContext.Provider value={client}>{children}</VerifyXContext.Provider>;
+export function VerifyXProvider({ client, onRedirect, handleRedirect = true, children }: VerifyXProviderProps) {
+  const [redirectError, setRedirectError] = useState<AuthError | null>(null);
+  const onRedirectRef = useRef(onRedirect);
+  onRedirectRef.current = onRedirect;
+
+  useEffect(() => {
+    if (handleRedirect === false || typeof window === "undefined") return;
+    const url = window.location.href;
+    if (!isAuthorizationCallback(url)) return;
+    let active = true;
+    finishRedirectOnce(client, url).then(
+      (result) => {
+        if (!active) return;
+        setRedirectError(null);
+        if (result !== null) (onRedirectRef.current ?? defaultOnRedirect)(result);
+      },
+      (error: unknown) => {
+        if (!active) return;
+        setRedirectError(toAuthError(error));
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [client, handleRedirect]);
+
+  const value = useMemo<VerifyXContextValue>(() => ({ client, redirectError }), [client, redirectError]);
+  return <VerifyXContext.Provider value={value}>{children}</VerifyXContext.Provider>;
 }

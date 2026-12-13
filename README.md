@@ -46,6 +46,25 @@ function App() {
 
 `useSession()` returns the snapshot alone, and `loginWithPopup` and `stepUp` are on `useAuth()` too. The provider never creates or destroys the client — unmounting it only drops its subscription. The hooks never return tokens; the snapshot carries no token. When a hook does not cover a call, `useAuthClient()` returns the client itself.
 
+## Finish the redirect
+
+On mount the provider checks whether the URL is the sign-in callback and finishes it exactly once, even under Strict Mode. The default then navigates with `history.replaceState` to `safeReturnTo(result.appState)`, so the code and state leave the address bar. Pass `onRedirect` to navigate yourself — with React Router, put the provider inside `BrowserRouter` and hand it a `navigate` function:
+
+```tsx
+function AuthGate({ children }: { children?: React.ReactNode }) {
+  const navigate = useNavigate();
+  return (
+    <VerifyXProvider client={auth} onRedirect={(result) => navigate(safeReturnTo(result.appState))}>
+      {children}
+    </VerifyXProvider>
+  );
+}
+```
+
+A rejection the core doesn't put on the session snapshot (for example `invalid_state` on a replayed callback) is exposed as `useAuth().redirectError`.
+
+If the app owns a dedicated callback route instead, set `handleRedirect={false}` on the provider and call `useHandleRedirect()` there. It returns `{ status: "loading" | "done" | "error", result, error }`, calls `handleRedirect` once, and does not navigate — the route does.
+
 ## Develop
 
 Node 22 or later.

@@ -4,3 +4,4 @@
 
 - Package scaffold: toolchain, CI, and a `"use client"` entry that exports nothing yet.
 - `VerifyXProvider`, `useSession`, `useAuth` and `useAuthClient`: an app-owned client in context, the session snapshot through `useSyncExternalStore`, and login/logout/step-up actions with per-hook `pending`.
+- The provider finishes the sign-in redirect once per callback URL, with `onRedirect` and `handleRedirect={false}` + `useHandleRedirect` for app-owned callback routes; unpublishable rejections surface as `useAuth().redirectError`.
