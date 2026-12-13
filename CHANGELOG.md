@@ -6,3 +6,4 @@
 - `VerifyXProvider`, `useSession`, `useAuth` and `useAuthClient`: an app-owned client in context, the session snapshot through `useSyncExternalStore`, and login/logout/step-up actions with per-hook `pending`.
 - The provider finishes the sign-in redirect once per callback URL, with `onRedirect` and `handleRedirect={false}` + `useHandleRedirect` for app-owned callback routes; unpublishable rejections surface as `useAuth().redirectError`.
 - `useGrant({ resource, scope, allowedOrigins })` wraps `client.getGrant` with idle/loading/ready/error plus `retry()`, and `useHasScope` checks scopes synchronously with no fetch.
+- `<RequireAuth>` guards a route: renders children when authenticated, starts sign-in once with a same-origin `appState`, and surfaces redirect/login errors through `errorFallback` without looping.

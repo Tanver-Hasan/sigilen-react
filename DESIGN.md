@@ -43,7 +43,7 @@ function Orders() {
 | `useGrant(request)` | Calls `getGrant` and returns `{ status: "idle" \| "loading" \| "ready" \| "error", grant, error, retry }`. `idle` while signed out. Re-runs when `resource`, `scope` or the signed-in `sub` change. Never reads the token. |
 | `useHasScope(scope, request)` | The core's `hasScope`, re-evaluated on every snapshot change. Never touches the network. |
 | `useHandleRedirect()` | With `handleRedirect={false}`: finishes the redirect once on a callback route and returns `{ status, result, error }`. |
-| `<RequireAuth>` | Renders its children when authenticated. Otherwise calls `login({ appState: <current same-origin path> })`. Shows `fallback` while loading. |
+| `<RequireAuth>` | Renders its children when authenticated. Otherwise calls `login({ appState: <current same-origin path> })` once. Shows `fallback` while loading, `errorFallback` on failure. It never signs in while `redirectError` is set (a failed callback would loop across page loads) or while the location is a callback the provider is still finishing (a second sign-in would abandon the code being redeemed). |
 
 The package depends on no router. `<RequireAuth>` and `onRedirect` take the app's `navigate` function. A small `react-router` example lives in the sample, not in the package.
 

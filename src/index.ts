@@ -5,4 +5,5 @@ export { useAuth, useAuthClient, useSession, type AuthAction, type UseAuthResult
 export { useHandleRedirect, type HandleRedirectState } from "./use-handle-redirect.js";
 export { useGrant, type UseGrantRequest, type UseGrantResult } from "./use-grant.js";
 export { useHasScope } from "./use-has-scope.js";
+export { RequireAuth, type RequireAuthProps } from "./require-auth.js";
 export type { AuthClient, AuthError, ClientError, Grant, LoginOptions, LoginResult, LogoutOptions, SessionSnapshot, StepUpOptions, User } from "@verifyx/auth";
