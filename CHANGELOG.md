@@ -7,3 +7,4 @@
 - The provider finishes the sign-in redirect once per callback URL, with `onRedirect` and `handleRedirect={false}` + `useHandleRedirect` for app-owned callback routes; unpublishable rejections surface as `useAuth().redirectError`.
 - `useGrant({ resource, scope, allowedOrigins })` wraps `client.getGrant` with idle/loading/ready/error plus `retry()`, and `useHasScope` checks scopes synchronously with no fetch.
 - `<RequireAuth>` guards a route: renders children when authenticated, starts sign-in once with a same-origin `appState`, and surfaces redirect/login errors through `errorFallback` without looping.
+- `useOrganization()` reads `{ id, name, roles }` from the token claims once per signed-in user; `login`/`loginWithPopup`/`stepUp` pass every typed core option field through unchanged (C-09, C-16).
