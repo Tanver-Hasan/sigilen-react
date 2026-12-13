@@ -1,12 +1,25 @@
 import { createContext, useContext } from "react";
-import type { AuthClient } from "@verifyx/auth";
+import type { AuthClient, AuthError } from "@verifyx/auth";
 
-export const VerifyXContext = createContext<AuthClient | null>(null);
+export interface VerifyXContextValue {
+  readonly client: AuthClient;
+  readonly redirectError: AuthError | null;
+}
+
+export const VerifyXContext = createContext<VerifyXContextValue | null>(null);
 
 export function useClient(hook: string): AuthClient {
-  const client = useContext(VerifyXContext);
-  if (client === null) {
+  const value = useContext(VerifyXContext);
+  if (value === null) {
     throw new Error(`${hook} must be used inside <VerifyXProvider>.`);
   }
-  return client;
+  return value.client;
+}
+
+export function useRedirectError(): AuthError | null {
+  const value = useContext(VerifyXContext);
+  if (value === null) {
+    throw new Error("useRedirectError must be used inside <VerifyXProvider>.");
+  }
+  return value.redirectError;
 }
