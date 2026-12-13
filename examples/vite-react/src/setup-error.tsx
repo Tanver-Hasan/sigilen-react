@@ -21,6 +21,12 @@ export function SetupError() {
                 </li>
               ))}
             </ul>
+            {configResult.missing.includes("VITE_VERIFYX_API_URL") ? (
+              <p>
+                When <code>VITE_VERIFYX_RESOURCE</code> is set, <code>VITE_VERIFYX_API_URL</code> is required and must be on that
+                resource's origin.
+              </p>
+            ) : null}
           </>
         ) : null}
       </div>

@@ -18,7 +18,7 @@ In your tenant, register a **public client** (authorization code flow with S256 
 cp .env.example .env.local
 ```
 
-Set `VITE_VERIFYX_ISSUER` (`https://<tenant>.verifyx.example`) and `VITE_VERIFYX_CLIENT_ID`. The rest are optional; see `.env.example` for defaults. `.env.local` is git-ignored — never commit real values.
+Set `VITE_VERIFYX_ISSUER` (`https://<tenant>.verifyx.example`) and `VITE_VERIFYX_CLIENT_ID`. The rest are optional; see `.env.example` for defaults — except that `VITE_VERIFYX_API_URL` is **required** when `VITE_VERIFYX_RESOURCE` is set, and it must be on that resource's origin (a grant handle refuses to fetch any other origin). `.env.local` is git-ignored — never commit real values.
 
 ## Run
 
