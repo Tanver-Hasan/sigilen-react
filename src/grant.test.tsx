@@ -1,4 +1,6 @@
 import { act, render, renderHook, waitFor } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthError, type Grant, type SessionSnapshot } from "@verifyx/auth";
 import { VerifyXProvider } from "./provider.jsx";
@@ -232,5 +234,35 @@ describe("useHasScope", () => {
     act(() => fake.setSnapshot({ ...ADA }));
     expect(result.current).toBe(true);
     expect(fake.calls.hasScope).toContainEqual({ scope: "orders.write", request: { resource: API } });
+  });
+
+  it("C-71 useHasScope matches the server render during hydration", async () => {
+    const { client } = createFakeClient({ snapshot: ADA, hasScope: () => true });
+    function Scope() {
+      return <p>{String(useHasScope("orders.read"))}</p>;
+    }
+    const element = (
+      <VerifyXProvider client={client}>
+        <Scope />
+      </VerifyXProvider>
+    );
+    const html = renderToString(element);
+    expect(html).toContain("false");
+
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    document.body.appendChild(container);
+    const recoverable: unknown[] = [];
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    await act(async () => {
+      hydrateRoot(container, element, {
+        onRecoverableError: (error: unknown) => {
+          recoverable.push(error);
+        },
+      });
+    });
+    expect(recoverable).toEqual([]);
+    expect(consoleError).not.toHaveBeenCalled();
+    expect(container.textContent).toContain("true");
   });
 });
