@@ -32,6 +32,10 @@ npm run dev --prefix examples/vite-react
 
 Open http://localhost:5173/. Without `.env.local` the app shows a setup screen listing the missing variables.
 
+### Why there's a dev proxy
+
+Until [Tanver-Hasan/VerifyX#2384](https://github.com/Tanver-Hasan/VerifyX/issues/2384) is fixed, the issuer serves `/.well-known/openid-configuration` and `/.well-known/jwks.json` without `Access-Control-Allow-Origin` for the dev origin, so a browser can't fetch them directly. In dev only, Vite proxies exactly those three paths under `/__verifyx-discovery`; `/token`, `/userinfo`, `/revoke` and API calls still go straight to the issuer, so the real CORS path is exercised. A production deployment needs the issuer to allow the app's origin on discovery and JWKS (or #2384 fixed) — the proxy is not part of the built app.
+
 ## What it demonstrates
 
 | Screen | Shows |
