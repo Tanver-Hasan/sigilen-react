@@ -4,6 +4,8 @@ export interface SampleConfig {
   readonly redirectUri: string;
   readonly resource: string;
   readonly apiUrl: string;
+  readonly readScope: string;
+  readonly transferScope: string;
   readonly scope: string;
 }
 
@@ -27,7 +29,12 @@ export function readConfig(): SampleConfigResult {
       redirectUri: pick(env.VITE_VERIFYX_REDIRECT_URI, `${window.location.origin}/`),
       resource: pick(env.VITE_VERIFYX_RESOURCE, "https://api.harbor-bank.example"),
       apiUrl: pick(env.VITE_BANK_API_URL, "http://localhost:4000"),
-      scope: pick(env.VITE_VERIFYX_SCOPE, "openid profile email offline_access accounts:read transfers:write"),
+      readScope: pick(env.VITE_BANK_READ_SCOPE, "accounts:read"),
+      transferScope: pick(env.VITE_BANK_TRANSFER_SCOPE, "transfers:write"),
+      scope: pick(
+        env.VITE_VERIFYX_SCOPE,
+        `openid profile email offline_access ${pick(env.VITE_BANK_READ_SCOPE, "accounts:read")} ${pick(env.VITE_BANK_TRANSFER_SCOPE, "transfers:write")}`,
+      ),
     },
   };
 }

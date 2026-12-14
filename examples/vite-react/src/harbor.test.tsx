@@ -336,6 +336,17 @@ describe("Harbor Bank", () => {
     expect(bank.transferCalls.length).toBe(0);
   });
 
+  it("keys the scope-missing panel off a configured orders:write transfer scope", async () => {
+    stubEnv();
+    vi.stubEnv("VITE_BANK_TRANSFER_SCOPE", "orders:write");
+    const bank = createBankFake();
+    const fake = createSampleFake(bank, (scope) => scope !== "orders:write");
+    fake.publish(authenticated());
+    renderAt(fake.client, "/app/transfer");
+    await waitFor(() => expect(screen.getByText(/confirm it.?s you/i)).toBeTruthy());
+    expect(bank.transferCalls.length).toBe(0);
+  });
+
   it("shows the assurance level and hosted account links on the security page", async () => {
     stubEnv();
     const bank = createBankFake();

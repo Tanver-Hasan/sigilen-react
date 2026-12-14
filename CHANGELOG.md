@@ -6,6 +6,7 @@
 - `useOrganization()` resolves the organization claims for an authenticated session that has no ID token (`user` is null), keying the read on the snapshot.
 - The `examples/vite-react` sample is now Harbor Bank, a banking dashboard against `examples/demo-api`: guarded `/app/*` routes, cross-origin grant calls with DPoP, `transfers:write` scope gating, RFC 9470 step-up with a sessionStorage draft resume, organization badge and hosted account links.
 - `examples/demo-api`: a node:http resource server for the sample — JWT access-token verification against the issuer JWKS (`at+JWT`), DPoP proof binding (`htm`/`htu`/`ath`/thumbprint/`jti` replay), scope checks, an AAL2 step-up challenge on transfers, per-`sub` seeded banking data and idempotent `POST /v1/transfers`.
+- Configurable scope names: the demo API takes `READ_SCOPE`/`TRANSFER_SCOPE` env vars (and `createApi` options), and the sample reads `VITE_BANK_READ_SCOPE`/`VITE_BANK_TRANSFER_SCOPE`, so Harbor Bank can run against the seeded Northwind API (`orders:read`/`orders:write`).
 
 ## 0.1.0-alpha.0
 

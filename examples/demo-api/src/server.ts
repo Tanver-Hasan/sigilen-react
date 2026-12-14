@@ -23,6 +23,8 @@ try {
   process.exit(1);
 }
 const allowedOrigin = process.env.APP_ORIGIN ?? "http://localhost:5173";
+const readScope = process.env.READ_SCOPE ?? "accounts:read";
+const transferScope = process.env.TRANSFER_SCOPE ?? "transfers:write";
 const port = Number.parseInt(process.env.PORT ?? "4000", 10);
 
 const wellKnown = new URL("/.well-known/openid-configuration", issuer);
@@ -43,7 +45,7 @@ if (jwksUri === undefined) {
   process.exit(1);
 }
 const jwks = createRemoteJWKSet(new URL(jwksUri));
-const handler = createApi({ issuer, audience, jwks, publicUrl: publicOrigin, allowedOrigin, log: (entry) => console.log(JSON.stringify(entry)) });
+const handler = createApi({ issuer, audience, jwks, publicUrl: publicOrigin, allowedOrigin, readScope, transferScope, log: (entry) => console.log(JSON.stringify(entry)) });
 createServer((req, res) => {
   handler(req, res).catch(() => {
     if (!res.headersSent) res.writeHead(500, { "content-type": "application/json" });

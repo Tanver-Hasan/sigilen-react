@@ -56,7 +56,8 @@ export function TransferPage() {
   const configResult = readConfig();
   const resource = configResult.ok ? configResult.config.resource : "";
   const scope = configResult.ok ? configResult.config.scope : "";
-  const canTransfer = useHasScope("transfers:write", { resource });
+  const transferScope = configResult.ok ? configResult.config.transferScope : "transfers:write";
+  const canTransfer = useHasScope(transferScope, { resource });
   const api = useBankApi();
   const accounts = useApiQuery("accounts", (signal) => api.call("/v1/accounts", accountsPayload, { signal }));
   const payees = useApiQuery("payees", (signal) => api.call("/v1/payees", payeesPayload, { signal }));
