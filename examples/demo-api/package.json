@@ -1,0 +1,21 @@
+{
+  "name": "verifyx-demo-api",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --import tsx src/server.ts",
+    "dev": "node --env-file-if-exists=.env --import tsx src/server.ts",
+    "test": "node --import tsx --test src/*.test.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "jose": "6.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@verifyx/auth": "https://github.com/Tanver-Hasan/verifyx-js/releases/download/v0.1.0-alpha.0/verifyx-auth-0.1.0-alpha.0.tgz",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}

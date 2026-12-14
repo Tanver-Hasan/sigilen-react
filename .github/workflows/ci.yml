@@ -43,6 +43,13 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Demo API
+        if: matrix.react == 19
+        run: npm ci --prefix examples/demo-api
+      - if: matrix.react == 19
+        run: npm run typecheck --prefix examples/demo-api
+      - if: matrix.react == 19
+        run: npm test --prefix examples/demo-api
       - name: Sample app
         if: matrix.react == 19
         run: npm ci --prefix examples/vite-react
