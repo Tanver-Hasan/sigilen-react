@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { AuthError, OrganizationClaims, User } from "@verifyx/auth";
+import type { AuthError, OrganizationClaims, SessionSnapshot, User } from "@verifyx/auth";
 import { useClient } from "./context.js";
 import { toAuthError } from "./redirect.js";
 
@@ -10,7 +10,7 @@ export interface UseOrganizationResult {
 }
 
 interface StoredOrganization {
-  readonly user: User;
+  readonly user: User | SessionSnapshot;
   readonly status: "ready" | "error";
   readonly organization: OrganizationClaims | null;
   readonly error: AuthError | null;
@@ -19,7 +19,9 @@ interface StoredOrganization {
 export function useOrganization(): UseOrganizationResult {
   const client = useClient("useOrganization");
   const snapshot = useSyncExternalStore(client.subscribe, client.getSnapshot, client.getServerSnapshot);
-  const user = snapshot.status === "authenticated" ? snapshot.user : null;
+  // A session without an ID token is authenticated with no user; the snapshot
+  // object is then the identity a re-read keys on.
+  const user = snapshot.status === "authenticated" ? (snapshot.user ?? snapshot) : null;
   const [stored, setStored] = useState<StoredOrganization | null>(null);
 
   useEffect(() => {

@@ -103,6 +103,32 @@ describe("useOrganization", () => {
     expect(fake.calls.getTokens).toBe(2);
   });
 
+  it("C-16 reads the organization for a session without an ID token", async () => {
+    const noUser: SessionSnapshot = { status: "authenticated", user: null, error: null };
+    const { client, calls } = createFakeClient({
+      snapshot: noUser,
+      getTokens: () => tokensWith({ id: "org_1", name: "acme", roles: ["member"] }),
+    });
+    const { result } = renderHook(() => useOrganization(), { wrapper: wrapperFor(client) });
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(result.current.organization).toEqual({ id: "org_1", name: "acme", roles: ["member"] });
+    expect(calls.getTokens).toBe(1);
+  });
+
+  it("re-reads the tokens once when a user-less session republishes", async () => {
+    const noUser: SessionSnapshot = { status: "authenticated", user: null, error: null };
+    const fake = createFakeClient({ snapshot: noUser, getTokens: () => tokensWith() });
+    const { result, rerender } = renderHook(() => useOrganization(), { wrapper: wrapperFor(fake.client) });
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    rerender();
+    expect(fake.calls.getTokens).toBe(1);
+    // A publish with a new snapshot object is a new session read.
+    act(() => fake.setSnapshot({ ...noUser }));
+    await waitFor(() => expect(fake.calls.getTokens).toBe(2));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(JSON.stringify(result.current)).not.toContain("AT-MARKER-c60");
+  });
+
   it("surfaces a rejection as error with its code", async () => {
     const { client } = createFakeClient({
       snapshot: ADA,

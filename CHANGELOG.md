@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A provider remounted while a callback redemption is in flight keeps `redirecting` true through `pendingRedemption` and delivers `onRedirect`/`redirectError` exactly once via `claimRedemption`.
+- `useOrganization()` resolves the organization claims for an authenticated session that has no ID token (`user` is null), keying the read on the snapshot.
+
 ## 0.1.0-alpha.0
 
 - Package scaffold: toolchain, CI, and a `"use client"` entry that exports nothing yet.
@@ -9,4 +14,3 @@
 - `<RequireAuth>` guards a route: renders children when authenticated, starts sign-in once with a same-origin `appState`, and surfaces redirect/login errors through `errorFallback` without looping.
 - `useOrganization()` reads `{ id, name, roles }` from the token claims once per signed-in user; `login`/`loginWithPopup`/`stepUp` pass every typed core option field through unchanged (C-09, C-16).
 - `examples/vite-react`: a runnable Vite + React Router sample covering sign-in, the callback, an API call through a grant handle, a scope check, the organization claims and sign-out, tested against a mocked `@verifyx/auth`.
-- A provider remounted while a callback redemption is in flight keeps `redirecting` true through `pendingRedemption` and delivers `onRedirect`/`redirectError` exactly once via `claimRedemption`.

@@ -53,7 +53,7 @@ function App() {
 
 ## Organization
 
-`useOrganization()` returns `{ status, organization, error }` where `organization` is `{ id, name, roles }` read from the token claim maps (`org_id`, `org_name`, `org_roles`) — never from UserInfo, and only while authenticated. The `TokenSet` itself never reaches the hook result; tokens stay inside the core.
+`useOrganization()` returns `{ status, organization, error }` where `organization` is `{ id, name, roles }` read from the token claim maps (`org_id`, `org_name`, `org_roles`) — never from UserInfo, and only while authenticated. The `TokenSet` itself never reaches the hook result; tokens stay inside the core. A session signed in without an ID token still resolves its organization here, even though `user` is null.
 
 ## Finish the redirect
 
