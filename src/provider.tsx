@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { isAuthorizationCallback } from "@verifyx/auth";
 import type { AuthClient, AuthError, LoginResult } from "@verifyx/auth";
 import { VerifyXContext, type VerifyXContextValue } from "./context.js";
-import { defaultOnRedirect, finishRedirectOnce, toAuthError } from "./redirect.js";
+import { claimRedemption, defaultOnRedirect, finishRedirectOnce, pendingRedemption, toAuthError } from "./redirect.js";
 
 export interface VerifyXProviderProps {
   readonly client: AuthClient;
@@ -14,7 +14,10 @@ export interface VerifyXProviderProps {
 export function VerifyXProvider({ client, onRedirect, handleRedirect = true, children }: VerifyXProviderProps) {
   const [redirectError, setRedirectError] = useState<AuthError | null>(null);
   const [redirecting, setRedirecting] = useState(
-    () => handleRedirect && typeof window !== "undefined" && isAuthorizationCallback(window.location.href),
+    () =>
+      handleRedirect &&
+      typeof window !== "undefined" &&
+      (pendingRedemption(client) !== undefined || isAuthorizationCallback(window.location.href)),
   );
   const onRedirectRef = useRef(onRedirect);
   onRedirectRef.current = onRedirect;
@@ -25,21 +28,24 @@ export function VerifyXProvider({ client, onRedirect, handleRedirect = true, chi
       return;
     }
     const url = window.location.href;
-    if (!isAuthorizationCallback(url)) {
+    const redemption = isAuthorizationCallback(url) ? finishRedirectOnce(client, url) : pendingRedemption(client);
+    if (redemption === undefined) {
       setRedirecting(false);
       return;
     }
     let active = true;
-    finishRedirectOnce(client, url).then(
+    redemption.then(
       (result) => {
         if (!active) return;
         setRedirecting(false);
+        if (!claimRedemption(redemption)) return;
         setRedirectError(null);
         if (result !== null) (onRedirectRef.current ?? defaultOnRedirect)(result);
       },
       (error: unknown) => {
         if (!active) return;
         setRedirecting(false);
+        if (!claimRedemption(redemption)) return;
         setRedirectError(toAuthError(error));
       },
     );
