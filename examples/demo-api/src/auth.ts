@@ -6,6 +6,8 @@ const DPOP_PROOF_MAX_AGE_MS = 60_000;
 const JTI_WINDOW_MS = 120_000;
 export const AAL2_OR_HIGHER = new Set(["urn:verifyx:aal:2", "urn:verifyx:aal:2:phr", "urn:verifyx:aal:3"]);
 
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
+
 export interface AccessClaims {
   readonly sub: string;
   readonly scope: readonly string[];
@@ -63,7 +65,7 @@ export async function authenticate(options: AuthOptions): Promise<AuthResult> {
   if (match === null) {
     return { ok: false, status: 401, scheme: "Bearer", code: "invalid_token", challenge: 'Bearer realm="harbor-bank"' };
   }
-  const scheme = match[1] as "Bearer" | "DPoP";
+  const scheme = match[1] === "DPoP" ? "DPoP" : "Bearer";
   const token = match[2] ?? "";
 
   let payload: JWTPayload;
@@ -88,14 +90,15 @@ export async function authenticate(options: AuthOptions): Promise<AuthResult> {
     return fail(scheme, `${scheme} error="invalid_token"`);
   }
 
-  const cnf = payload.cnf as { readonly jkt?: string } | undefined;
-  const bound = typeof cnf?.jkt === "string" && cnf.jkt.length > 0;
+  const cnf = payload.cnf;
+  const cnfJkt = isRecord(cnf) && typeof cnf.jkt === "string" ? cnf.jkt : undefined;
+  const bound = cnfJkt !== undefined && cnfJkt.length > 0;
 
   if (bound) {
     if (scheme !== "DPoP") return fail("DPoP", 'DPoP error="invalid_token"');
     const proof = options.headers.dpop;
     if (proof === undefined || proof === "") return fail("DPoP", 'DPoP error="invalid_token"');
-    const bad = await verifyProof(proof, token, cnf.jkt ?? "", options, now);
+    const bad = await verifyProof(proof, token, cnfJkt ?? "", options, now);
     if (bad !== null) return bad;
   } else if (scheme !== "Bearer") {
     return fail("Bearer", 'Bearer error="invalid_token"');

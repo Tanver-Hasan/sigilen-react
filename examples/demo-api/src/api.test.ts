@@ -97,12 +97,36 @@ after(() => {
   server.close();
 });
 
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
+
+async function errorCode(res: Response): Promise<string> {
+  const body: unknown = await res.json();
+  assert.ok(isRecord(body) && typeof body.error === "string");
+  return body.error;
+}
+
+async function accountList(res: Response): Promise<{ id: string; balanceCents: number }[]> {
+  const body: unknown = await res.json();
+  assert.ok(isRecord(body) && Array.isArray(body.accounts));
+  const out: { id: string; balanceCents: number }[] = [];
+  for (const item of body.accounts) {
+    assert.ok(isRecord(item) && typeof item.id === "string" && typeof item.balanceCents === "number");
+    out.push({ id: item.id, balanceCents: item.balanceCents });
+  }
+  return out;
+}
+
+async function transferField<T>(res: Response, pick: (transfer: Record<string, unknown>) => T): Promise<T> {
+  const body: unknown = await res.json();
+  assert.ok(isRecord(body) && isRecord(body.transfer));
+  return pick(body.transfer);
+}
+
 describe("authentication", () => {
   it("accepts a valid Bearer token", async () => {
     const res = await api("/v1/accounts", { headers: { authorization: `Bearer ${await signToken()}` } });
     assert.equal(res.status, 200);
-    const body = (await res.json()) as { accounts: unknown[] };
-    assert.ok(body.accounts.length >= 3);
+    assert.ok((await accountList(res)).length >= 3);
   });
 
   it("rejects a wrong audience, issuer, expiry, signature, alg and typ", async () => {
@@ -175,17 +199,17 @@ describe("step-up", () => {
 
   it("completes the transfer at AAL2 and moves balances", async () => {
       const before = await api("/v1/accounts", { headers: { authorization: `Bearer ${await signToken()}` } });
-    const accounts = ((await before.json()) as { accounts: { id: string; balanceCents: number }[] }).accounts;
+    const accounts = await accountList(before);
     const res = await api("/v1/transfers", {
       method: "POST",
       headers: { authorization: `Bearer ${await signToken({ acr: "urn:verifyx:aal:2", auth_time: NOW / 1000 })}`, "content-type": "application/json", "idempotency-key": "key-1" },
       body: JSON.stringify(body),
     });
     assert.equal(res.status, 201);
-    const transfer = ((await res.json()) as { transfer: { id: string; status: string; amountCents: number } }).transfer;
-    assert.equal(transfer.status, "completed");
+    const status = await transferField(res, (t) => t.status);
+    assert.equal(status, "completed");
     const after = await api("/v1/accounts", { headers: { authorization: `Bearer ${await signToken()}` } });
-    const updated = ((await after.json()) as { accounts: { id: string; balanceCents: number }[] }).accounts;
+    const updated = await accountList(after);
     const find = (list: { id: string; balanceCents: number }[], id: string) => list.find((a) => a.id === id)?.balanceCents;
     assert.equal(find(updated, "acc_checking"), (find(accounts, "acc_checking") ?? 0) - 1000);
     assert.equal(find(updated, "acc_savings"), (find(accounts, "acc_savings") ?? 0) + 1000);
@@ -199,8 +223,8 @@ describe("step-up", () => {
         headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "idempotency-key": "key-replay" },
         body: JSON.stringify(body),
       });
-    const first = ((await (await send()).json()) as { transfer: { id: string } }).transfer.id;
-    const second = ((await (await send()).json()) as { transfer: { id: string } }).transfer.id;
+    const first = await transferField(await send(), (t) => t.id);
+    const second = await transferField(await send(), (t) => t.id);
     assert.equal(first, second);
   });
 });
@@ -215,7 +239,7 @@ describe("transfer validation", () => {
       body: JSON.stringify({ fromAccountId: "acc_checking", to: { type: "payee", payeeId: "pay_power" }, amountCents: 99_999_999 }),
     });
     assert.equal(res.status, 409);
-    assert.equal(((await res.json()) as { error: string }).error, "insufficient_funds");
+    assert.equal(await errorCode(res), "insufficient_funds");
   });
 
   it("422 same_account and invalid_source", async () => {
@@ -225,14 +249,14 @@ describe("transfer validation", () => {
       body: JSON.stringify({ fromAccountId: "acc_checking", to: { type: "account", accountId: "acc_checking" }, amountCents: 100 }),
     });
     assert.equal(same.status, 422);
-    assert.equal(((await same.json()) as { error: string }).error, "same_account");
+    assert.equal(await errorCode(same), "same_account");
     const credit = await api("/v1/transfers", {
       method: "POST",
       headers: { authorization: `Bearer ${await token()}`, "content-type": "application/json" },
       body: JSON.stringify({ fromAccountId: "acc_credit", to: { type: "payee", payeeId: "pay_power" }, amountCents: 100 }),
     });
     assert.equal(credit.status, 422);
-    assert.equal(((await credit.json()) as { error: string }).error, "invalid_source");
+    assert.equal(await errorCode(credit), "invalid_source");
   });
 
   it("404 on another user's account and on an unknown payee", async () => {

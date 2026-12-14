@@ -77,7 +77,11 @@ function rng(seed: number): () => number {
 
 export function seedBank(sub: string, now: () => number): BankState {
   const random = rng(seedFrom(sub));
-  const pick = <T,>(list: readonly T[]): T => list[Math.floor(random() * list.length)] ?? list[0] as T;
+  const pick = <T,>(list: readonly T[]): T => {
+    const value = list[Math.floor(random() * list.length)];
+    if (value === undefined) throw new Error("pick from an empty list");
+    return value;
+  };
   const mask = () => String(Math.floor(1000 + random() * 9000));
   const dayMs = 86_400_000;
   const end = now();
