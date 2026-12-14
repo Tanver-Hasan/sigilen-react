@@ -4,7 +4,7 @@ React bindings for [`@verifyx/auth`](https://github.com/Tanver-Hasan/verifyx-js)
 
 ## Status
 
-Pre-release. The provider, session hooks, grant hooks and route guard are available, and a runnable [Vite + React Router sample](examples/vite-react) shows the full flow.
+Pre-release. The provider, session hooks, grant hooks and route guard are available. The [Harbor Bank sample](examples/vite-react) — a Vite + React Router banking dashboard backed by the protected [demo API](examples/demo-api) — shows the full flow: guarded routes, cross-origin grant calls with DPoP, step-up authentication for transfers and hosted account links.
 
 ## Install
 

@@ -1,52 +1,61 @@
-# VerifyX React sample (Vite + React Router)
+# Harbor Bank — `@verifyx/react` sample
 
-Sign in with VerifyX, finish the redirect, read the organization claims, check a scope, call an API through a grant handle and sign out — end to end, with no token ever reaching the app code.
+A demo banking dashboard that shows what `@verifyx/react` looks like in a real app: a public landing page, a signed-in dashboard, DPoP-bound API calls, scope checks, step-up authentication for transfers, and links into the hosted account pages. It talks to the protected demo API in [`../demo-api`](../demo-api).
 
-## Register a public client in VerifyX
+No token is ever rendered, logged or stored by this code. API calls go through a **grant handle** (`useGrant`), which attaches the token and the DPoP proof itself.
 
-In your tenant, register a **public client** (authorization code flow with S256 PKCE, **no client secret**):
+## Tenant setup
 
-- Redirect URI: `http://localhost:5173/`
-- Post-logout redirect URI: `http://localhost:5173/`
-- Scopes: `openid profile email offline_access`
-- Optional: an API resource (for example `https://api.tracker.example`) to exercise `useGrant` and `useHasScope` against a real audience.
-- If your tenant requires CORS registration, allow the web origin `http://localhost:5173`.
+In your VerifyX tenant:
 
-## Configure
+1. **Register a public SPA client** with redirect URI `http://localhost:5173/` and post-logout redirect `http://localhost:5173/`.
+2. **Register an API (resource server)** with identifier `https://api.harbor-bank.example` and scopes `accounts:read` and `transfers:write`.
+3. **Grant the client those scopes** on that API.
+4. *Optional but recommended:* mark `transfers:write` as requiring **`urn:verifyx:aal:2`** with max age 300. The token endpoint then leaves the scope out of the access token until the user reaches AAL2 — the app exercises the step-up path.
+5. Enable at least one **MFA factor** (TOTP, email or passkey) so users can reach AAL2.
+6. **CORS:** until [Tanver-Hasan/VerifyX#2384](https://github.com/Tanver-Hasan/VerifyX/issues/2384) lands, discovery and JWKS responses don't carry `Access-Control-Allow-Origin`. In dev this app's Vite server proxies just those three well-known paths (`src/discovery-proxy.ts`, wired in `vite.config.ts`). A production deployment needs the issuer to allow the app's origin on discovery and JWKS directly.
 
-```sh
-cp .env.example .env.local
-```
+## Run it
 
-Set `VITE_VERIFYX_ISSUER` (`https://<tenant>.verifyx.example`) and `VITE_VERIFYX_CLIENT_ID`. The rest are optional; see `.env.example` for defaults — except that `VITE_VERIFYX_API_URL` is **required** when `VITE_VERIFYX_RESOURCE` is set, and it must be on that resource's origin (a grant handle refuses to fetch any other origin). `.env.local` is git-ignored — never commit real values.
-
-## Run
-
-The sample consumes the **built** package (`file:../..` with `install-links=true` packs the root's `dist/`), so build the library first:
+Terminal 1 — the demo API (see `../demo-api/README.md`):
 
 ```sh
-npm ci && npm run build                       # repo root
-npm install --prefix examples/vite-react      # installs @verifyx/react from the packed dist
-npm run dev --prefix examples/vite-react
+cd examples/demo-api
+cp .env.example .env   # set VERIFYX_ISSUER
+npm ci && npm run dev  # listens on :4000
 ```
 
-Open http://localhost:5173/. Without `.env.local` the app shows a setup screen listing the missing variables.
+Terminal 2 — the app:
 
-### Why there's a dev proxy
+```sh
+cd examples/vite-react
+cp .env.example .env.local   # set VITE_VERIFYX_ISSUER and VITE_VERIFYX_CLIENT_ID
+npm ci && npm run dev        # http://localhost:5173/
+```
 
-Until [Tanver-Hasan/VerifyX#2384](https://github.com/Tanver-Hasan/VerifyX/issues/2384) is fixed, the issuer serves `/.well-known/openid-configuration` and `/.well-known/jwks.json` without `Access-Control-Allow-Origin` for the dev origin, so a browser can't fetch them directly. In dev only, Vite proxies exactly those three paths under `/__verifyx-discovery`; `/token`, `/userinfo`, `/revoke` and API calls still go straight to the issuer, so the real CORS path is exercised. A production deployment needs the issuer to allow the app's origin on discovery and JWKS (or #2384 fixed) — the proxy is not part of the built app.
+## Configuration (`.env.local`)
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `VITE_VERIFYX_ISSUER` | required | Your tenant issuer |
+| `VITE_VERIFYX_CLIENT_ID` | required | The public SPA client |
+| `VITE_VERIFYX_REDIRECT_URI` | `http://localhost:5173/` | Must match the registered redirect |
+| `VITE_VERIFYX_RESOURCE` | `https://api.harbor-bank.example` | The API audience |
+| `VITE_BANK_API_URL` | `http://localhost:4000` | Where `examples/demo-api` listens |
+| `VITE_VERIFYX_SCOPE` | `openid profile email offline_access accounts:read transfers:write` | |
 
 ## What it demonstrates
 
-| Screen | Shows |
-| --- | --- |
-| `/` | Public page; header session state (`loading`, `redirectError` with retry, session-ended error). |
-| `/profile` | `<RequireAuth>` starts sign-in with the current path as `appState`; user name/email/sub; `useOrganization()` from token claims; `useHasScope()` check; `useGrant()` + `grant.fetch()` API call showing the HTTP status and response body (the API's data, never a token); `logout()` with a post-logout `returnTo`. |
-| Callback | The provider finishes the redirect once and `onRedirect` navigates via `safeReturnTo` through `useNavigate`, so the code and state leave the address bar. |
+- `<RequireAuth>` guarding `/app/*`, `onRedirect` → `safeReturnTo(appState)`.
+- `useGrant({ resource, allowedOrigins })` calling an API on another origin with DPoP.
+- `useHasScope` gating the transfer form.
+- **Step-up**: a missing `transfers:write` scope *and* an RFC 9470 `insufficient_user_authentication` challenge from the API both lead to `stepUp({ acrValues, maxAge, appState })`. The transfer draft survives the redirect in `sessionStorage` (no tokens) and resumes on `/app/transfer?resume=1`.
+- `useOrganization` for the org badge, `useAuthClient().account.hostedUrl(page)` for hosted security/passkey/sessions/password links.
+- Loading (`role="status"`), error (`role="alert"` + retry), empty and anonymous states throughout.
 
-## Test / build
+## Tests
 
 ```sh
-npm test --prefix examples/vite-react        # Vitest + RTL against a mocked @verifyx/auth
-npm run build --prefix examples/vite-react   # tsc --noEmit + vite build
+npm test   # vitest: full flows against a mocked client + contract-shaped fake API
+npm run build
 ```
