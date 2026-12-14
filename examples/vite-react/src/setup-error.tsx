@@ -21,12 +21,10 @@ export function SetupError() {
                 </li>
               ))}
             </ul>
-            {configResult.missing.includes("VITE_VERIFYX_API_URL") ? (
-              <p>
-                When <code>VITE_VERIFYX_RESOURCE</code> is set, <code>VITE_VERIFYX_API_URL</code> is required and must be on that
-                resource's origin.
-              </p>
-            ) : null}
+            <p>
+              Harbor Bank defaults to the demo API on <code>http://localhost:4000</code>; start it from{" "}
+              <code>examples/demo-api</code> or set <code>VITE_BANK_API_URL</code>.
+            </p>
           </>
         ) : null}
       </div>
