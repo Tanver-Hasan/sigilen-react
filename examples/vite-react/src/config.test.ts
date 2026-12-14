@@ -20,6 +20,8 @@ describe("readConfig", () => {
     if (result.ok) {
       expect(result.config.resource).toBe("https://api.harbor-bank.example");
       expect(result.config.apiUrl).toBe("http://localhost:4000");
+      expect(result.config.readScope).toBe("accounts:read");
+      expect(result.config.transferScope).toBe("transfers:write");
       expect(result.config.scope).toBe("openid profile email offline_access accounts:read transfers:write");
     }
   });
@@ -36,6 +38,28 @@ describe("readConfig", () => {
       expect(result.config.apiUrl).toBe("http://localhost:5050");
       expect(result.config.scope).toBe("openid accounts:read");
     }
+  });
+
+  it("uses the scope overrides in both config fields and the default sign-in scope", () => {
+    stubBase();
+    vi.stubEnv("VITE_BANK_READ_SCOPE", "orders:read");
+    vi.stubEnv("VITE_BANK_TRANSFER_SCOPE", "orders:write");
+    const result = readConfig();
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.config.readScope).toBe("orders:read");
+      expect(result.config.transferScope).toBe("orders:write");
+      expect(result.config.scope).toBe("openid profile email offline_access orders:read orders:write");
+    }
+  });
+
+  it("keeps an explicit VITE_VERIFYX_SCOPE over the derived default", () => {
+    stubBase();
+    vi.stubEnv("VITE_BANK_READ_SCOPE", "orders:read");
+    vi.stubEnv("VITE_VERIFYX_SCOPE", "openid orders:read");
+    const result = readConfig();
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.config.scope).toBe("openid orders:read");
   });
 
   it("treats an empty override as unset", () => {

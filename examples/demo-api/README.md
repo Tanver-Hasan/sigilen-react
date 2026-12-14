@@ -6,7 +6,7 @@ A small `node:http` API the React sample talks to. It plays the resource-server 
 
 - **Access token:** `Authorization: Bearer|DPoP <jwt>` verified against the issuer's JWKS (`issuer` + `audience` pinned, `ES256/RS256/PS256` only, `typ` must be `at+JWT`, 30 s clock tolerance).
 - **DPoP binding:** when the token carries `cnf.jkt`, the `DPoP` proof must verify (embedded JWK, `dpop+jwt`), match the method and full `htu`, be fresh (±60 s), carry the right `ath` (SHA-256 of the token) and a thumbprint equal to `cnf.jkt`, and its `jti` must not repeat within 120 s. A bound token sent as plain `Bearer` is rejected.
-- **Scope:** `accounts:read` for reads, `transfers:write` for `POST /v1/transfers` — 403 `insufficient_scope` otherwise.
+- **Scope:** `READ_SCOPE` for reads, `TRANSFER_SCOPE` for `POST /v1/transfers` (default `accounts:read` / `transfers:write`) — 403 `insufficient_scope` with the configured name in `scope="..."` otherwise.
 - **Step-up:** transfers additionally require `acr` at `urn:verifyx:aal:2` or above and an `auth_time` no older than 300 s. Failures get 401 `insufficient_user_authentication` with `acr_values` and `max_age` — the shape `stepUpChallenge()` in `@verifyx/auth` parses.
 - **CORS:** only the configured app origin; preflight allows `authorization, dpop, content-type, idempotency-key`.
 - **Logging:** one JSON line per request — method, path, status, error code. Never a token, proof or subject.
@@ -31,7 +31,11 @@ Fetches the issuer's openid-configuration once at startup (10 s timeout, no redi
 | `API_AUDIENCE` | `https://api.harbor-bank.example` |
 | `API_PUBLIC_URL` | `http://localhost:4000` — used for the DPoP `htu` check |
 | `APP_ORIGIN` | `http://localhost:5173` — the only CORS origin |
+| `READ_SCOPE` | `accounts:read` — enforced on every read endpoint |
+| `TRANSFER_SCOPE` | `transfers:write` — enforced on `POST /v1/transfers` |
 | `PORT` | `4000` |
+
+Set `READ_SCOPE=orders:read` and `TRANSFER_SCOPE=orders:write` to run against VerifyX's seeded Northwind API (`API_AUDIENCE=https://api.northwind.example`).
 
 ## Test
 

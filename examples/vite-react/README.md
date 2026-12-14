@@ -42,7 +42,18 @@ npm ci && npm run dev        # http://localhost:5173/
 | `VITE_VERIFYX_REDIRECT_URI` | `http://localhost:5173/` | Must match the registered redirect |
 | `VITE_VERIFYX_RESOURCE` | `https://api.harbor-bank.example` | The API audience |
 | `VITE_BANK_API_URL` | `http://localhost:4000` | Where `examples/demo-api` listens |
-| `VITE_VERIFYX_SCOPE` | `openid profile email offline_access accounts:read transfers:write` | |
+| `VITE_BANK_READ_SCOPE` | `accounts:read` | Read-scope name; also derives the sign-in scope |
+| `VITE_BANK_TRANSFER_SCOPE` | `transfers:write` | Transfer-scope name; gates the transfer page |
+| `VITE_VERIFYX_SCOPE` | derived from the two above | `openid profile email offline_access <read> <transfer>` |
+
+### Running against the seeded Northwind API
+
+VerifyX seeds a **Northwind** resource server, `https://api.northwind.example`, with scopes `orders:read orders:write catalog:read`. To run Harbor Bank against it:
+
+- `examples/demo-api/.env`: `API_AUDIENCE=https://api.northwind.example`, `READ_SCOPE=orders:read`, `TRANSFER_SCOPE=orders:write`.
+- `examples/vite-react/.env.local`: `VITE_VERIFYX_RESOURCE=https://api.northwind.example`, `VITE_BANK_READ_SCOPE=orders:read`, `VITE_BANK_TRANSFER_SCOPE=orders:write`.
+
+Grant the SPA client `orders:read` and `orders:write` on that API, and optionally mark `orders:write` as needing `urn:verifyx:aal:2`.
 
 ## What it demonstrates
 

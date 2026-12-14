@@ -15,6 +15,7 @@ const NOW = Date.now();
 
 let server: Server;
 let base: string;
+let jwks: ReturnType<typeof createLocalJWKSet>;
 let accessKey: SigningKey;
 let accessPublic: JWK;
 let dpopKey: SigningKey;
@@ -78,7 +79,7 @@ before(async () => {
   const dpop = await generateKeyPair("ES256");
   dpopKey = dpop.privateKey;
   dpopPublic = await exportJWK(dpop.publicKey);
-  const jwks = createLocalJWKSet({ keys: [accessPublic] });
+  jwks = createLocalJWKSet({ keys: [accessPublic] });
   let handler: (req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse) => Promise<void> = () => Promise.resolve();
   server = createServer((req, res) => {
     handler(req, res).catch(() => {
@@ -98,6 +99,47 @@ after(() => {
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
+
+describe("configurable scopes", () => {
+  it("honors readScope and transferScope, and 403s carry the configured name", async () => {
+    const scopedHandler = createApi({
+      issuer: ISSUER,
+      audience: AUDIENCE,
+      jwks,
+      publicUrl: "",
+      allowedOrigin: APP_ORIGIN,
+      readScope: "orders:read",
+      transferScope: "orders:write",
+      now: () => NOW,
+      log: (entry) => logs.push(entry),
+    });
+    const scoped = createServer((req, res) => {
+      scopedHandler(req, res).catch(() => {
+        res.writeHead(500);
+        res.end();
+      });
+    });
+    await listen(scoped);
+    const address = scoped.address();
+    assert(address !== null && typeof address === "object");
+    const scopedBase = `http://localhost:${address.port}`;
+    try {
+      const ok = await fetch(`${scopedBase}/v1/accounts`, { headers: { authorization: `Bearer ${await signToken({ scope: "openid orders:read" })}` } });
+      assert.equal(ok.status, 200);
+      const denied = await fetch(`${scopedBase}/v1/accounts`, { headers: { authorization: `Bearer ${await signToken({ scope: "openid accounts:read" })}` } });
+      assert.equal(denied.status, 403);
+      assert.match(denied.headers.get("www-authenticate") ?? "", /scope="orders:read"/);
+      const transfer = await fetch(`${scopedBase}/v1/transfers`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${await signToken({ scope: "openid orders:read orders:write", acr: "urn:verifyx:aal:2", auth_time: NOW / 1000 })}`, "content-type": "application/json" },
+        body: JSON.stringify({ fromAccountId: "acc_checking", to: { type: "payee", payeeId: "pay_power" }, amountCents: 100 }),
+      });
+      assert.equal(transfer.status, 201);
+    } finally {
+      scoped.close();
+    }
+  });
+});
 
 async function errorCode(res: Response): Promise<string> {
   const body: unknown = await res.json();

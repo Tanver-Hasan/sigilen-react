@@ -17,6 +17,8 @@ export interface ApiOptions {
   readonly jwks: JWTVerifyGetKey;
   readonly publicUrl: string;
   readonly allowedOrigin: string;
+  readonly readScope?: string;
+  readonly transferScope?: string;
   readonly now?: () => number;
   readonly log?: (entry: ApiLogEntry) => void;
 }
@@ -30,6 +32,8 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 export function createApi(options: ApiOptions): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
   const now = options.now ?? Date.now;
+  const readScope = options.readScope ?? "accounts:read";
+  const transferScope = options.transferScope ?? "transfers:write";
   const states = new Map<string, BankState>();
   const stateFor = (sub: string): BankState => {
     let state = states.get(sub);
@@ -134,7 +138,7 @@ export function createApi(options: ApiOptions): (req: IncomingMessage, res: Serv
     }
 
     if (req.method === "GET" && path === "/v1/me") {
-      const auth = await authorize(req, res, "accounts:read");
+      const auth = await authorize(req, res, readScope);
       if (auth === null) return;
       send(req, res, 200, {
         sub: auth.claims.sub,
@@ -147,7 +151,7 @@ export function createApi(options: ApiOptions): (req: IncomingMessage, res: Serv
     }
 
     if (req.method === "GET" && path === "/v1/accounts") {
-      const auth = await authorize(req, res, "accounts:read");
+      const auth = await authorize(req, res, readScope);
       if (auth === null) return;
       const state = stateFor(auth.claims.sub);
       send(req, res, 200, {
@@ -166,7 +170,7 @@ export function createApi(options: ApiOptions): (req: IncomingMessage, res: Serv
 
     const txMatch = /^\/v1\/accounts\/([^/]+)\/transactions$/.exec(path);
     if (req.method === "GET" && txMatch !== null) {
-      const auth = await authorize(req, res, "accounts:read");
+      const auth = await authorize(req, res, readScope);
       if (auth === null) return;
       const accountId = txMatch[1];
       const state = stateFor(auth.claims.sub);
@@ -188,14 +192,14 @@ export function createApi(options: ApiOptions): (req: IncomingMessage, res: Serv
     }
 
     if (req.method === "GET" && path === "/v1/payees") {
-      const auth = await authorize(req, res, "accounts:read");
+      const auth = await authorize(req, res, readScope);
       if (auth === null) return;
       send(req, res, 200, { payees: stateFor(auth.claims.sub).payees });
       return;
     }
 
     if (req.method === "POST" && path === "/v1/transfers") {
-      const auth = await authorize(req, res, "transfers:write");
+      const auth = await authorize(req, res, transferScope);
       if (auth === null) return;
       if (auth.claims.acr === null || !AAL2_OR_HIGHER.has(auth.claims.acr) || auth.claims.authTime === null || now() - auth.claims.authTime * 1000 > STEP_UP_MAX_AGE_S * 1000) {
         const failure = stepUpFailure(auth.scheme);
