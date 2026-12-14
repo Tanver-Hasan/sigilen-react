@@ -1,10 +1,11 @@
 import { StrictMode } from "react";
 import { act, render, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AuthError, type LoginResult } from "@verifyx/auth";
+import { AuthError, type AuthClient, type LoginResult } from "@verifyx/auth";
 import { useAuth } from "./hooks.js";
 import { VerifyXProvider, type VerifyXProviderProps } from "./provider.jsx";
 import { useHandleRedirect } from "./use-handle-redirect.js";
+import { RequireAuth } from "./require-auth.js";
 import { createFakeClient, SERVER_SNAPSHOT } from "./test-utils/fake-client.js";
 
 const ADA = { status: "authenticated", user: { sub: "user-1", name: "Ada" }, error: null } as const;
@@ -159,5 +160,90 @@ describe("finishing the redirect", () => {
     await waitFor(() => expect(onRedirect).toHaveBeenCalledWith(result));
     expect(location.pathname).toBe("/callback");
     expect(location.search).toContain("code=c1");
+  });
+});
+
+describe("a provider remounted mid-redemption", () => {
+  function deferred<T>() {
+    let resolve: (value: T) => void = () => {};
+    let reject: (error: unknown) => void = () => {};
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  }
+
+  function remountTree(client: AuthClient, key: string, onRedirect: () => void, seen: { redirecting: boolean | null; error: string | null }[]) {
+    function Probe() {
+      const { redirecting, redirectError } = useAuth();
+      seen.push({ redirecting, error: redirectError?.code ?? null });
+      return null;
+    }
+    return (
+      <VerifyXProvider key={key} client={client} onRedirect={onRedirect}>
+        <RequireAuth fallback={null}>
+          <p>guarded</p>
+        </RequireAuth>
+        <Probe />
+      </VerifyXProvider>
+    );
+  }
+
+  it("C-05 does not start sign-in and calls onRedirect once", async () => {
+    const gate = deferred<LoginResult | null>();
+    const fake = createFakeClient({
+      snapshot: SERVER_SNAPSHOT,
+      // Like the core: the query is stripped before the token exchange finishes.
+      handleRedirect: () => {
+        window.history.replaceState(null, "", "/callback");
+        return gate.promise;
+      },
+    });
+    const onRedirect = vi.fn();
+    const seen: { redirecting: boolean | null; error: string | null }[] = [];
+    setUrl(`/callback?code=c1&state=s1&iss=${ISS}`);
+    const { rerender } = render(remountTree(fake.client, "a", onRedirect, seen));
+    await act(async () => {});
+    act(() => fake.setSnapshot({ status: "anonymous", user: null, error: null }));
+    rerender(remountTree(fake.client, "b", onRedirect, seen));
+    await act(async () => {});
+    expect(fake.calls.startLogin).toEqual([]);
+    expect(seen.at(-1)?.redirecting).toBe(true);
+    const result: LoginResult = { snapshot: ADA, appState: "/orders" };
+    await act(async () => {
+      gate.resolve(result);
+      await gate.promise;
+    });
+    expect(onRedirect).toHaveBeenCalledTimes(1);
+    expect(onRedirect).toHaveBeenCalledWith(result);
+    expect(seen.at(-1)?.redirecting).toBe(false);
+  });
+
+  it("gives the new instance the redirectError on rejection, without onRedirect", async () => {
+    const gate = deferred<LoginResult | null>();
+    const fake = createFakeClient({
+      snapshot: SERVER_SNAPSHOT,
+      handleRedirect: () => {
+        window.history.replaceState(null, "", "/callback");
+        return gate.promise;
+      },
+    });
+    const onRedirect = vi.fn();
+    const seen: { redirecting: boolean | null; error: string | null }[] = [];
+    setUrl(`/callback?code=c1&state=s1&iss=${ISS}`);
+    const { rerender } = render(remountTree(fake.client, "a", onRedirect, seen));
+    await act(async () => {});
+    act(() => fake.setSnapshot({ status: "anonymous", user: null, error: null }));
+    rerender(remountTree(fake.client, "b", onRedirect, seen));
+    await act(async () => {});
+    expect(seen.at(-1)?.redirecting).toBe(true);
+    await act(async () => {
+      gate.reject(new AuthError("invalid_state", "replayed"));
+      await gate.promise.catch(() => {});
+    });
+    expect(onRedirect).not.toHaveBeenCalled();
+    await waitFor(() => expect(seen.at(-1)?.error).toBe("invalid_state"));
+    expect(seen.at(-1)?.redirecting).toBe(false);
   });
 });
