@@ -5,6 +5,7 @@ import { useBankApi } from "../api/use-bank-api.js";
 import { useApiQuery } from "../api/use-api-query.js";
 import { ApiError, InsufficientScope, StepUpRequired } from "../api/errors.js";
 import { accountsPayload, payeesPayload, transferPayload, type Transfer, type TransferTarget } from "../api/types.js";
+import { isRecord } from "../api/guards.js";
 import { readConfig } from "../config.js";
 import { useBankRefresh } from "../layout.js";
 import { usd, formatDateTime } from "../format.js";
@@ -21,15 +22,13 @@ interface Draft {
 }
 
 function isDraft(value: unknown): value is Draft {
-  if (typeof value !== "object" || value === null) return false;
-  const raw = value as Record<string, unknown>;
-  const to = raw.to;
-  if (typeof raw.fromAccountId !== "string" || typeof raw.amountCents !== "number" || typeof raw.memo !== "string") return false;
-  if (typeof raw.idempotencyKey !== "string") return false;
-  if (typeof to !== "object" || to === null) return false;
-  const target = to as Record<string, unknown>;
-  if (target.type === "account") return typeof target.accountId === "string";
-  if (target.type === "payee") return typeof target.payeeId === "string";
+  if (!isRecord(value)) return false;
+  if (typeof value.fromAccountId !== "string" || typeof value.amountCents !== "number" || typeof value.memo !== "string") return false;
+  if (typeof value.idempotencyKey !== "string") return false;
+  const to = value.to;
+  if (!isRecord(to)) return false;
+  if (to.type === "account") return typeof to.accountId === "string";
+  if (to.type === "payee") return typeof to.payeeId === "string";
   return false;
 }
 

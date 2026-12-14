@@ -3,6 +3,7 @@ import { stepUpChallenge, type Grant } from "@verifyx/auth";
 import { useGrant } from "@verifyx/react";
 import { readConfig } from "../config.js";
 import { ApiError, InsufficientScope, StepUpRequired } from "./errors.js";
+import { isRecord } from "./guards.js";
 
 export interface CallInit {
   readonly method?: string;
@@ -32,9 +33,9 @@ function scopeParam(header: string | null): string | undefined {
 async function errorBody(response: Response): Promise<{ code: string; message: string | undefined }> {
   try {
     const parsed: unknown = await response.json();
-    if (typeof parsed === "object" && parsed !== null) {
-      const code = (parsed as { error?: unknown }).error;
-      const message = (parsed as { message?: unknown }).message;
+    if (isRecord(parsed)) {
+      const code = parsed.error;
+      const message = parsed.message;
       return {
         code: typeof code === "string" ? code : "http_error",
         message: typeof message === "string" ? message : undefined,

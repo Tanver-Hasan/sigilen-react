@@ -45,7 +45,8 @@ export interface Transfer {
   readonly createdAt: string;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
+import { isRecord } from "./guards.js";
+
 const str = (value: unknown): string | null => (typeof value === "string" ? value : null);
 const num = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
 
@@ -65,9 +66,13 @@ function account(value: unknown): BankAccount | null {
 
 export function accountsPayload(value: unknown): { accounts: readonly BankAccount[] } | null {
   if (!isRecord(value) || !Array.isArray(value.accounts)) return null;
-  const accounts = value.accounts.map(account);
-  if (accounts.some((entry) => entry === null)) return null;
-  return { accounts: accounts as readonly BankAccount[] };
+  const accounts: BankAccount[] = [];
+  for (const item of value.accounts) {
+    const entry = account(item);
+    if (entry === null) return null;
+    accounts.push(entry);
+  }
+  return { accounts };
 }
 
 function transaction(value: unknown): Transaction | null {
@@ -89,9 +94,13 @@ export function transactionsPayload(value: unknown): { transactions: readonly Tr
   if (!isRecord(value) || !Array.isArray(value.transactions)) return null;
   const nextCursor = value.nextCursor;
   if (nextCursor !== null && typeof nextCursor !== "string") return null;
-  const transactions = value.transactions.map(transaction);
-  if (transactions.some((entry) => entry === null)) return null;
-  return { transactions: transactions as readonly Transaction[], nextCursor: nextCursor ?? null };
+  const transactions: Transaction[] = [];
+  for (const item of value.transactions) {
+    const entry = transaction(item);
+    if (entry === null) return null;
+    transactions.push(entry);
+  }
+  return { transactions, nextCursor: nextCursor ?? null };
 }
 
 function payee(value: unknown): Payee | null {
@@ -106,9 +115,13 @@ function payee(value: unknown): Payee | null {
 
 export function payeesPayload(value: unknown): { payees: readonly Payee[] } | null {
   if (!isRecord(value) || !Array.isArray(value.payees)) return null;
-  const payees = value.payees.map(payee);
-  if (payees.some((entry) => entry === null)) return null;
-  return { payees: payees as readonly Payee[] };
+  const payees: Payee[] = [];
+  for (const item of value.payees) {
+    const entry = payee(item);
+    if (entry === null) return null;
+    payees.push(entry);
+  }
+  return { payees };
 }
 
 export function mePayload(value: unknown): Me | null {
@@ -119,8 +132,12 @@ export function mePayload(value: unknown): Me | null {
   if (sub === null || typeof value.bound !== "boolean") return null;
   if (acr !== null && typeof acr !== "string") return null;
   if (authTime !== null && typeof authTime !== "number") return null;
-  if (value.scope.some((entry) => typeof entry !== "string")) return null;
-  return { sub, scope: value.scope as readonly string[], acr: acr ?? null, authTime: authTime ?? null, bound: value.bound };
+  const scope: string[] = [];
+  for (const entry of value.scope) {
+    if (typeof entry !== "string") return null;
+    scope.push(entry);
+  }
+  return { sub, scope, acr: acr ?? null, authTime: authTime ?? null, bound: value.bound };
 }
 
 function transferTarget(value: unknown): TransferTarget | null {

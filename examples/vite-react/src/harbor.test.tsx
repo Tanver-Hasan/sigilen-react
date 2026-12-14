@@ -372,6 +372,8 @@ describe("Harbor Bank", () => {
   });
 
   it("renders the setup error when the config is missing", async () => {
+    vi.stubEnv("VITE_VERIFYX_ISSUER", "");
+    vi.stubEnv("VITE_VERIFYX_CLIENT_ID", "");
     render(<SetupError />);
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
     expect(screen.getByText("VITE_VERIFYX_ISSUER")).toBeTruthy();

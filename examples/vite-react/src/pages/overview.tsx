@@ -37,8 +37,8 @@ function RecentActivity() {
   const accounts = useApiQuery(`accounts:${refreshKey}`, (signal) => api.call("/v1/accounts", accountsPayload, { signal }));
   const recent = useApiQuery(
     `recent:${refreshKey}:${accounts.status === "ready" ? accounts.data.accounts.map((a) => a.id).join(",") : ""}`,
-    async (signal) => {
-      if (accounts.status !== "ready") return [] as readonly Transaction[];
+    async (signal): Promise<readonly Transaction[]> => {
+      if (accounts.status !== "ready") return [];
       const pages = await Promise.all(
         accounts.data.accounts.map((a) => api.call(`/v1/accounts/${a.id}/transactions?limit=5`, transactionsPayload, { signal })),
       );
