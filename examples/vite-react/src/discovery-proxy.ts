@@ -1,4 +1,4 @@
-export const DISCOVERY_PREFIX = "/__verifyx-discovery";
+export const DISCOVERY_PREFIX = "/__sigilen-discovery";
 
 const WELL_KNOWN = ["/.well-known/openid-configuration", "/.well-known/oauth-authorization-server", "/.well-known/jwks.json"];
 

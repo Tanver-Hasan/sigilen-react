@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { AuthError, OrganizationClaims, SessionSnapshot, User } from "@verifyx/auth";
+import type { AuthError, OrganizationClaims, SessionSnapshot, User } from "@sigilen/auth";
 import { useClient } from "./context.js";
 import { toAuthError } from "./redirect.js";
 

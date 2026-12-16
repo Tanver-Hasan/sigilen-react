@@ -1,6 +1,6 @@
-# @verifyx/react
+# @sigilen/react
 
-React bindings for [`@verifyx/auth`](https://github.com/Tanver-Hasan/verifyx-js): a provider, hooks and a route guard. The protocol, token handling and security rules live in the core and in [CONTRACT.md](./CONTRACT.md); this package adds no protocol logic.
+React bindings for [`@sigilen/auth`](https://github.com/Tanver-Hasan/sigilen-js): a provider, hooks and a route guard. The protocol, token handling and security rules live in the core and in [CONTRACT.md](./CONTRACT.md); this package adds no protocol logic.
 
 ## Status
 
@@ -8,11 +8,11 @@ Pre-release. The provider, session hooks, grant hooks and route guard are availa
 
 ## Install
 
-`@verifyx/auth` is a peer dependency and is not on npm yet; install both packages from their GitHub Release tarballs. This repository is private for now, so the `@verifyx/react` download needs a GitHub token with access (for example `gh release download v0.1.0-alpha.0 -R Tanver-Hasan/verifyx-react`); the `@verifyx/auth` tarball is public.
+`@sigilen/auth` is a peer dependency and is not on npm yet; install both packages from their GitHub Release tarballs. This repository is private for now, so the `@sigilen/react` download needs a GitHub token with access (for example `gh release download v0.1.0-alpha.0 -R Tanver-Hasan/sigilen-react`); the `@sigilen/auth` tarball is public.
 
 ```bash
-npm install https://github.com/Tanver-Hasan/verifyx-react/releases/download/v0.1.0-alpha.0/verifyx-react-0.1.0-alpha.0.tgz
-npm install https://github.com/Tanver-Hasan/verifyx-js/releases/download/v0.1.0-alpha.0/verifyx-auth-0.1.0-alpha.0.tgz
+npm install https://github.com/Tanver-Hasan/sigilen-react/releases/download/v0.1.0-alpha.0/sigilen-react-0.1.0-alpha.0.tgz
+npm install https://github.com/Tanver-Hasan/sigilen-js/releases/download/v0.1.0-alpha.0/sigilen-auth-0.1.0-alpha.0.tgz
 ```
 
 ## Use
@@ -20,16 +20,16 @@ npm install https://github.com/Tanver-Hasan/verifyx-js/releases/download/v0.1.0-
 Create the client once, outside React, and hand it to the provider:
 
 ```tsx
-import { createAuthClient } from "@verifyx/auth";
-import { VerifyXProvider, useAuth } from "@verifyx/react";
+import { createAuthClient } from "@sigilen/auth";
+import { SigilenProvider, useAuth } from "@sigilen/react";
 
 const auth = createAuthClient({ issuer, clientId, redirectUri, resource });
 
 export function Root() {
   return (
-    <VerifyXProvider client={auth}>
+    <SigilenProvider client={auth}>
       <App />
-    </VerifyXProvider>
+    </SigilenProvider>
   );
 }
 
@@ -63,9 +63,9 @@ On mount the provider checks whether the URL is the sign-in callback and finishe
 function AuthGate({ children }: { children?: React.ReactNode }) {
   const navigate = useNavigate();
   return (
-    <VerifyXProvider client={auth} onRedirect={(result) => navigate(safeReturnTo(result.appState))}>
+    <SigilenProvider client={auth} onRedirect={(result) => navigate(safeReturnTo(result.appState))}>
       {children}
-    </VerifyXProvider>
+    </SigilenProvider>
   );
 }
 ```
@@ -81,17 +81,17 @@ While a callback redemption is in flight, `useAuth().redirecting` is `true` — 
 `useGrant` returns a grant handle for an API resource. Call `grant.fetch(url)` on it: the token is added at call time and refreshed as needed by the core, and `fetch` refuses any origin outside the grant's `allowedOrigins`. The hook never exposes a token string.
 
 ```tsx
-import { useGrant } from "@verifyx/react";
+import { useGrant } from "@sigilen/react";
 
 export function Orders() {
   const { status, grant, error, retry } = useGrant({
-    resource: "https://api.acme.verifyx.example",
+    resource: "https://api.acme.sigilen.example",
     scope: "orders.read",
   });
   if (status === "idle") return null;
   if (status === "loading") return <p>Loading…</p>;
   if (status === "error") return <p role="alert">{error?.message} <button onClick={retry}>Retry</button></p>;
-  return <OrdersList fetchOrders={() => grant?.fetch("https://api.acme.verifyx.example/orders")} />;
+  return <OrdersList fetchOrders={() => grant?.fetch("https://api.acme.sigilen.example/orders")} />;
 }
 ```
 
@@ -104,7 +104,7 @@ The request fields (`resource`, `scope`, `allowedOrigins`) are compared by value
 `<RequireAuth>` renders its children when the session is authenticated. Otherwise it starts sign-in once, with `appState` set to the current same-origin path (or `returnTo`), and shows `fallback` inside a `role="status"` region. With React Router:
 
 ```tsx
-import { RequireAuth } from "@verifyx/react";
+import { RequireAuth } from "@sigilen/react";
 
 <Route
   path="/orders"

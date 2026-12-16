@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { useAuth } from "@verifyx/react";
+import { useAuth } from "@sigilen/react";
 
 const FEATURES = [
   {
@@ -12,7 +12,7 @@ const FEATURES = [
   },
   {
     title: "Your data stays yours",
-    body: "Tokens never reach this page's code. Sign-in, proof-of-possession and refreshes all live inside VerifyX.",
+    body: "Tokens never reach this page's code. Sign-in, proof-of-possession and refreshes all live inside Sigilen.",
   },
 ];
 
@@ -52,7 +52,7 @@ export function Landing() {
       <section className="hero">
         <h1>Banking that takes your sign-in seriously</h1>
         <p>
-          A demo banking dashboard on VerifyX: DPoP-bound tokens, scope checks, and step-up authentication for the
+          A demo banking dashboard on Sigilen: DPoP-bound tokens, scope checks, and step-up authentication for the
           actions that matter.
         </p>
         {isAuthenticated ? (

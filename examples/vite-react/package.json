@@ -1,5 +1,5 @@
 {
-  "name": "verifyx-react-sample-vite",
+  "name": "sigilen-react-sample-vite",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -10,8 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@verifyx/auth": "https://github.com/Tanver-Hasan/verifyx-js/releases/download/v0.1.0-alpha.0/verifyx-auth-0.1.0-alpha.0.tgz",
-    "@verifyx/react": "file:../..",
+    "@sigilen/auth": "https://github.com/Tanver-Hasan/sigilen-js/releases/download/v0.1.0-alpha.0/sigilen-auth-0.1.0-alpha.0.tgz",
+    "@sigilen/react": "file:../..",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router": "7.18.7"

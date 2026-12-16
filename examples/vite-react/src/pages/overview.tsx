@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { useAuth } from "@verifyx/react";
+import { useAuth } from "@sigilen/react";
 import { useBankApi } from "../api/use-bank-api.js";
 import { useApiQuery } from "../api/use-api-query.js";
 import { accountsPayload, payeesPayload, transactionsPayload, type BankAccount, type Transaction } from "../api/types.js";

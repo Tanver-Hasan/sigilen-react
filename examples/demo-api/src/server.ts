@@ -2,9 +2,9 @@ import { createServer } from "node:http";
 import { createRemoteJWKSet } from "jose";
 import { createApi } from "./app.js";
 
-const issuer = process.env.VERIFYX_ISSUER;
+const issuer = process.env.SIGILEN_ISSUER;
 if (issuer === undefined || issuer === "") {
-  console.error("VERIFYX_ISSUER is required. Copy .env.example to .env.");
+  console.error("SIGILEN_ISSUER is required. Copy .env.example to .env.");
   process.exit(1);
 }
 const audience = process.env.API_AUDIENCE ?? "https://api.harbor-bank.example";

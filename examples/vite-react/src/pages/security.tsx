@@ -1,4 +1,4 @@
-import { useAuth, useAuthClient } from "@verifyx/react";
+import { useAuth, useAuthClient } from "@sigilen/react";
 import { useBankApi } from "../api/use-bank-api.js";
 import { useApiQuery } from "../api/use-api-query.js";
 import { mePayload } from "../api/types.js";
@@ -7,13 +7,13 @@ import { ErrorPanel, Spinner } from "../ui.js";
 
 function assurance(acr: string | null): string {
   switch (acr) {
-    case "urn:verifyx:aal:2":
+    case "urn:sigilen:aal:2":
       return "Multi-factor (AAL2)";
-    case "urn:verifyx:aal:2:phr":
+    case "urn:sigilen:aal:2:phr":
       return "Phishing-resistant (AAL2)";
-    case "urn:verifyx:aal:3":
+    case "urn:sigilen:aal:3":
       return "Hardware key (AAL3)";
-    case "urn:verifyx:aal:1":
+    case "urn:sigilen:aal:1":
     default:
       return "Password only (AAL1)";
   }
@@ -51,7 +51,7 @@ export function Security() {
             className="primary"
             disabled={pending === "stepUp"}
             onClick={() => {
-              void stepUp({ acrValues: "urn:verifyx:aal:2", maxAge: 300, appState: "/app/security" });
+              void stepUp({ acrValues: "urn:sigilen:aal:2", maxAge: 300, appState: "/app/security" });
             }}
           >
             {pending === "stepUp" ? "Redirecting…" : "Verify now"}

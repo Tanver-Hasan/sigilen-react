@@ -8,9 +8,9 @@ import { afterAll, describe, it } from "vitest";
 
 const require = createRequire(import.meta.url);
 const repoRoot = join(import.meta.dirname, "..");
-// Inside the repo so Node resolves react and @verifyx/auth from node_modules.
+// Inside the repo so Node resolves react and @sigilen/auth from node_modules.
 mkdirSync(join(repoRoot, "node_modules", ".cache"), { recursive: true });
-const outDir = mkdtempSync(join(repoRoot, "node_modules", ".cache", "verifyx-react-build-"));
+const outDir = mkdtempSync(join(repoRoot, "node_modules", ".cache", "sigilen-react-build-"));
 
 execFileSync(process.execPath, [require.resolve("typescript/bin/tsc"), "-p", "tsconfig.build.json", "--outDir", outDir], {
   cwd: repoRoot,
@@ -29,7 +29,7 @@ describe("the package build", () => {
 
   it("the built package imports and exposes its API", async () => {
     const mod: Record<string, unknown> = await import(pathToFileURL(join(outDir, "index.js")).href);
-    assert.equal(typeof mod["VerifyXProvider"], "function");
+    assert.equal(typeof mod["SigilenProvider"], "function");
     assert.equal(typeof mod["useAuth"], "function");
     assert.equal(typeof mod["useSession"], "function");
     assert.equal(typeof mod["useAuthClient"], "function");

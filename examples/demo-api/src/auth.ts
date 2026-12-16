@@ -4,7 +4,7 @@ import { EmbeddedJWK, calculateJwkThumbprint, jwtVerify, type JWTVerifyGetKey, t
 const ALGORITHMS = ["ES256", "RS256", "PS256"];
 const DPOP_PROOF_MAX_AGE_MS = 60_000;
 const JTI_WINDOW_MS = 120_000;
-export const AAL2_OR_HIGHER = new Set(["urn:verifyx:aal:2", "urn:verifyx:aal:2:phr", "urn:verifyx:aal:3"]);
+export const AAL2_OR_HIGHER = new Set(["urn:sigilen:aal:2", "urn:sigilen:aal:2:phr", "urn:sigilen:aal:3"]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 
@@ -82,7 +82,7 @@ export async function authenticate(options: AuthOptions): Promise<AuthResult> {
   } catch {
     return fail(scheme, `${scheme} error="invalid_token"`);
   }
-  // VerifyX signs access tokens with typ "at+JWT" (oauth2-core grant-*.ts).
+  // Sigilen signs access tokens with typ "at+JWT" (oauth2-core grant-*.ts).
   if (typeof headerTyp !== "string" || headerTyp.toLowerCase() !== "at+jwt") {
     return fail(scheme, `${scheme} error="invalid_token"`);
   }
@@ -164,7 +164,7 @@ export function scopeFailure(scheme: "Bearer" | "DPoP", needed: string): { statu
 export function stepUpFailure(scheme: "Bearer" | "DPoP"): { status: 401; challenge: string; code: string } {
   return {
     status: 401,
-    challenge: `${scheme} error="insufficient_user_authentication", acr_values="urn:verifyx:aal:2", max_age=300`,
+    challenge: `${scheme} error="insufficient_user_authentication", acr_values="urn:sigilen:aal:2", max_age=300`,
     code: "insufficient_user_authentication",
   };
 }

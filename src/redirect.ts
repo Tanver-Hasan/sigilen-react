@@ -1,5 +1,5 @@
-import { AuthError, isAuthError, safeReturnTo } from "@verifyx/auth";
-import type { AuthClient, LoginResult } from "@verifyx/auth";
+import { AuthError, isAuthError, safeReturnTo } from "@sigilen/auth";
+import type { AuthClient, LoginResult } from "@sigilen/auth";
 
 const redemptions = new WeakMap<AuthClient, Map<string, Promise<LoginResult | null>>>();
 const unsettled = new WeakMap<AuthClient, Promise<LoginResult | null>>();

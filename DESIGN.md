@@ -1,6 +1,6 @@
-# Design of the VerifyX React SDK
+# Design of the Sigilen React SDK
 
-This package connects React to `@verifyx/auth` (`Tanver-Hasan/verifyx-js`). The protocol, token handling and security rules live in the core and in [CONTRACT.md](./CONTRACT.md). This package adds React state, hooks and route guards, and nothing else.
+This package connects React to `@sigilen/auth` (`Tanver-Hasan/sigilen-js`). The protocol, token handling and security rules live in the core and in [CONTRACT.md](./CONTRACT.md). This package adds React state, hooks and route guards, and nothing else.
 
 ## Standards
 
@@ -11,14 +11,14 @@ This package connects React to `@verifyx/auth` (`Tanver-Hasan/verifyx-js`). The 
 ## Shape
 
 ```tsx
-const auth = createAuthClient({ issuer, clientId, redirectUri, resource, scope }); // from @verifyx/auth
+const auth = createAuthClient({ issuer, clientId, redirectUri, resource, scope }); // from @sigilen/auth
 
 // The provider finishes the redirect on whichever route the callback lands on.
-<VerifyXProvider client={auth} onRedirect={(result) => navigate(safeReturnTo(result.appState))}>
+<SigilenProvider client={auth} onRedirect={(result) => navigate(safeReturnTo(result.appState))}>
   <Routes>
     <Route path="/orders" element={<RequireAuth><Orders /></RequireAuth>} />
   </Routes>
-</VerifyXProvider>
+</SigilenProvider>
 
 // Or opt out with handleRedirect={false} and finish it on a dedicated route:
 function Callback() {
@@ -36,7 +36,7 @@ function Orders() {
 
 | Export | What it does |
 | --- | --- |
-| `VerifyXProvider({ client, onRedirect?, handleRedirect? })` | Puts an app-created client in context. On mount, when the URL is a callback, it finishes the redirect once and calls `onRedirect(result)`. The default is `history.replaceState` to `safeReturnTo(result.appState)`. `handleRedirect={false}` turns this off. |
+| `SigilenProvider({ client, onRedirect?, handleRedirect? })` | Puts an app-created client in context. On mount, when the URL is a callback, it finishes the redirect once and calls `onRedirect(result)`. The default is `history.replaceState` to `safeReturnTo(result.appState)`. `handleRedirect={false}` turns this off. |
 | `useAuth()` | The snapshot (`useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)`), `isLoading`, `isAuthenticated`, `login`, `loginWithPopup`, `logout` and `stepUp` (the core's option types, with no extra parameter map), and `pending` for the action this hook started. |
 | `useSession()` | The session snapshot only. |
 | `useAuthClient()` | The client itself, for the rare call no hook covers. Never a token string. |
@@ -50,13 +50,13 @@ The package depends on no router. `<RequireAuth>` and `onRedirect` take the app'
 ## Packaging
 
 - ESM only, with `"use client"` on the entry.
-- Peer dependencies: `react` 18.2+ or 19, and `@verifyx/auth`. No router.
+- Peer dependencies: `react` 18.2+ or 19, and `@sigilen/auth`. No router.
 
 ## Decisions
 
 **The client is created by the app, and the provider never destroys it.** The provider doesn't hide `createAuthClient`. One client per app, created outside React, survives re-renders, Strict Mode double effects and route changes. It's also the same object non-React code (an API layer, a service worker message handler) can use. The provider takes a client only — never options — because React 18 Strict Mode unmounts and remounts, and a provider-owned client would be destroyed and then reused after `destroy()`.
 
-**The provider finishes the redirect.** No callback route is needed. On mount, the provider checks `isAuthorizationCallback(location.href)` and calls `handleRedirect` once per callback URL. An app that wants a dedicated route sets `handleRedirect={false}` and uses `useHandleRedirect`, which shares the same guard. Strict Mode runs effects twice; the core now shares one in-flight redemption for concurrent calls on the same URL (Tanver-Hasan/verifyx-js#31), and the provider still guards so `handleRedirect` is not invoked twice.
+**The provider finishes the redirect.** No callback route is needed. On mount, the provider checks `isAuthorizationCallback(location.href)` and calls `handleRedirect` once per callback URL. An app that wants a dedicated route sets `handleRedirect={false}` and uses `useHandleRedirect`, which shares the same guard. Strict Mode runs effects twice; the core now shares one in-flight redemption for concurrent calls on the same URL (Tanver-Hasan/sigilen-js#31), and the provider still guards so `handleRedirect` is not invoked twice.
 
 **No tokens in React.** Context, state, props and hook results hold the snapshot and grant handles only. A token string in React state ends up in DevTools, error boundaries, logging middleware and serialized state. `useGrant` returns a handle whose `fetch` adds the token at call time.
 

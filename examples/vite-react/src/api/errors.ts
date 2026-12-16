@@ -1,4 +1,4 @@
-import type { StepUpChallenge } from "@verifyx/auth";
+import type { StepUpChallenge } from "@sigilen/auth";
 
 /** The API answered 401 with an RFC 9470 step-up challenge. */
 export class StepUpRequired extends Error {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useAuth, useAuthClient, useOrganization } from "@verifyx/react";
+import { useAuth, useAuthClient, useOrganization } from "@sigilen/react";
 
 export function Profile() {
   const { user } = useAuth();

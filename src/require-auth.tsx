@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { isAuthorizationCallback, safeReturnTo, type AuthError, type LoginOptions } from "@verifyx/auth";
+import { isAuthorizationCallback, safeReturnTo, type AuthError, type LoginOptions } from "@sigilen/auth";
 import { useAuth } from "./hooks.js";
 import { toAuthError } from "./redirect.js";
 

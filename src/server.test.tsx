@@ -3,7 +3,7 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { useSession } from "./hooks.js";
-import { VerifyXProvider } from "./provider.js";
+import { SigilenProvider } from "./provider.js";
 import { createFakeClient } from "./test-utils/fake-client.js";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -23,9 +23,9 @@ describe("server rendering", () => {
   it("C-71 server render shows loading with no user, and hydration has no mismatch", async () => {
     const { client } = createFakeClient({ snapshot: { ...ADA } });
     const element = (
-      <VerifyXProvider client={client}>
+      <SigilenProvider client={client}>
         <App />
-      </VerifyXProvider>
+      </SigilenProvider>
     );
     const html = renderToString(element);
     expect(html).toContain("loading");

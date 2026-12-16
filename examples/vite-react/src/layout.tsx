@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { NavLink, Outlet } from "react-router";
-import { useAuth, useOrganization } from "@verifyx/react";
+import { useAuth, useOrganization } from "@sigilen/react";
 
 const RefreshContext = createContext<() => void>(() => {});
 const RefreshKeyContext = createContext(0);

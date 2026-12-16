@@ -2,12 +2,12 @@ import { act, render, renderHook, waitFor } from "@testing-library/react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AuthError, type Grant, type SessionSnapshot } from "@verifyx/auth";
-import { VerifyXProvider } from "./provider.jsx";
+import { AuthError, type Grant, type SessionSnapshot } from "@sigilen/auth";
+import { SigilenProvider } from "./provider.jsx";
 import { useGrant } from "./use-grant.js";
 import { useHasScope } from "./use-has-scope.js";
 import { createFakeClient } from "./test-utils/fake-client.js";
-import type { AuthClient } from "@verifyx/auth";
+import type { AuthClient } from "@sigilen/auth";
 
 const ADA: SessionSnapshot = { status: "authenticated", user: { sub: "user-1", name: "Ada" }, error: null };
 const OUT: SessionSnapshot = { status: "anonymous", user: null, error: null };
@@ -35,7 +35,7 @@ function deferred<T>(): { promise: Promise<T>; resolve(value: T): void; reject(e
 
 function wrapperFor(client: AuthClient) {
   return function Wrapper({ children }: { readonly children?: React.ReactNode }) {
-    return <VerifyXProvider client={client} handleRedirect={false}>{children}</VerifyXProvider>;
+    return <SigilenProvider client={client} handleRedirect={false}>{children}</SigilenProvider>;
   };
 }
 
@@ -242,9 +242,9 @@ describe("useHasScope", () => {
       return <p>{String(useHasScope("orders.read"))}</p>;
     }
     const element = (
-      <VerifyXProvider client={client}>
+      <SigilenProvider client={client}>
         <Scope />
-      </VerifyXProvider>
+      </SigilenProvider>
     );
     const html = renderToString(element);
     expect(html).toContain("false");

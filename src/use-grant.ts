@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import type { AuthError, Grant, GrantRequest } from "@verifyx/auth";
+import type { AuthError, Grant, GrantRequest } from "@sigilen/auth";
 import { useClient } from "./context.js";
 import { toAuthError } from "./redirect.js";
 

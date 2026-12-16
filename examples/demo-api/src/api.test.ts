@@ -5,10 +5,10 @@ import { describe, it, before, after } from "node:test";
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair, type JWK } from "jose";
 
 type SigningKey = Parameters<SignJWT["sign"]>[0];
-import { stepUpChallenge } from "@verifyx/auth";
+import { stepUpChallenge } from "@sigilen/auth";
 import { createApi, type ApiLogEntry } from "./app.js";
 
-const ISSUER = "https://acme.verifyx.example";
+const ISSUER = "https://acme.sigilen.example";
 const AUDIENCE = "https://api.harbor-bank.example";
 const APP_ORIGIN = "http://localhost:5173";
 const NOW = Date.now();
@@ -45,7 +45,7 @@ async function signToken(overrides: TokenOverrides = {}): Promise<string> {
     sub: overrides.sub ?? "user-1",
     scope: overrides.scope ?? "openid accounts:read transfers:write",
     client_id: "sample",
-    ...(overrides.acr !== undefined ? { acr: overrides.acr } : { acr: "urn:verifyx:aal:1" }),
+    ...(overrides.acr !== undefined ? { acr: overrides.acr } : { acr: "urn:sigilen:aal:1" }),
     ...(overrides.auth_time !== undefined ? { auth_time: overrides.auth_time } : {}),
     ...(overrides.cnf !== undefined ? { cnf: overrides.cnf } : {}),
   };
@@ -131,7 +131,7 @@ describe("configurable scopes", () => {
       assert.match(denied.headers.get("www-authenticate") ?? "", /scope="orders:read"/);
       const transfer = await fetch(`${scopedBase}/v1/transfers`, {
         method: "POST",
-        headers: { authorization: `Bearer ${await signToken({ scope: "openid orders:read orders:write", acr: "urn:verifyx:aal:2", auth_time: NOW / 1000 })}`, "content-type": "application/json" },
+        headers: { authorization: `Bearer ${await signToken({ scope: "openid orders:read orders:write", acr: "urn:sigilen:aal:2", auth_time: NOW / 1000 })}`, "content-type": "application/json" },
         body: JSON.stringify({ fromAccountId: "acc_checking", to: { type: "payee", payeeId: "pay_power" }, amountCents: 100 }),
       });
       assert.equal(transfer.status, 201);
@@ -221,22 +221,22 @@ describe("step-up", () => {
   it("challenges a transfer at AAL1 with acr_values and max_age", async () => {
     const res = await api("/v1/transfers", {
       method: "POST",
-      headers: { authorization: `Bearer ${await signToken({ acr: "urn:verifyx:aal:1", auth_time: NOW / 1000 })}`, "content-type": "application/json" },
+      headers: { authorization: `Bearer ${await signToken({ acr: "urn:sigilen:aal:1", auth_time: NOW / 1000 })}`, "content-type": "application/json" },
       body: JSON.stringify(body),
     });
     assert.equal(res.status, 401);
     const challenge = stepUpChallenge(res);
-    assert.deepEqual(challenge, { acrValues: "urn:verifyx:aal:2", maxAge: 300 });
+    assert.deepEqual(challenge, { acrValues: "urn:sigilen:aal:2", maxAge: 300 });
   });
 
   it("challenges a stale auth_time", async () => {
     const res = await api("/v1/transfers", {
       method: "POST",
-      headers: { authorization: `Bearer ${await signToken({ acr: "urn:verifyx:aal:2", auth_time: NOW / 1000 - 600 })}`, "content-type": "application/json" },
+      headers: { authorization: `Bearer ${await signToken({ acr: "urn:sigilen:aal:2", auth_time: NOW / 1000 - 600 })}`, "content-type": "application/json" },
       body: JSON.stringify(body),
     });
     assert.equal(res.status, 401);
-    assert.deepEqual(stepUpChallenge(res), { acrValues: "urn:verifyx:aal:2", maxAge: 300 });
+    assert.deepEqual(stepUpChallenge(res), { acrValues: "urn:sigilen:aal:2", maxAge: 300 });
   });
 
   it("completes the transfer at AAL2 and moves balances", async () => {
@@ -244,7 +244,7 @@ describe("step-up", () => {
     const accounts = await accountList(before);
     const res = await api("/v1/transfers", {
       method: "POST",
-      headers: { authorization: `Bearer ${await signToken({ acr: "urn:verifyx:aal:2", auth_time: NOW / 1000 })}`, "content-type": "application/json", "idempotency-key": "key-1" },
+      headers: { authorization: `Bearer ${await signToken({ acr: "urn:sigilen:aal:2", auth_time: NOW / 1000 })}`, "content-type": "application/json", "idempotency-key": "key-1" },
       body: JSON.stringify(body),
     });
     assert.equal(res.status, 201);
@@ -258,7 +258,7 @@ describe("step-up", () => {
   });
 
   it("replays the same idempotency key to the same transfer", async () => {
-    const token = await signToken({ acr: "urn:verifyx:aal:2", auth_time: NOW / 1000 });
+    const token = await signToken({ acr: "urn:sigilen:aal:2", auth_time: NOW / 1000 });
     const send = () =>
       api("/v1/transfers", {
         method: "POST",
@@ -272,7 +272,7 @@ describe("step-up", () => {
 });
 
 describe("transfer validation", () => {
-  const token = () => signToken({ acr: "urn:verifyx:aal:2", auth_time: NOW / 1000 });
+  const token = () => signToken({ acr: "urn:sigilen:aal:2", auth_time: NOW / 1000 });
 
   it("409 on insufficient funds", async () => {
     const res = await api("/v1/transfers", {

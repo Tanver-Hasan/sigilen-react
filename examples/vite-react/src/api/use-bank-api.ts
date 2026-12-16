@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
-import { stepUpChallenge, type Grant } from "@verifyx/auth";
-import { useGrant } from "@verifyx/react";
+import { stepUpChallenge, type Grant } from "@sigilen/auth";
+import { useGrant } from "@sigilen/react";
 import { readConfig } from "../config.js";
 import { ApiError, InsufficientScope, StepUpRequired } from "./errors.js";
 import { isRecord } from "./guards.js";

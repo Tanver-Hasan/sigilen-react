@@ -1,5 +1,5 @@
-import { AuthError, createAccount } from "@verifyx/auth";
-import type { AuthClient, Grant, GrantRequest, LoginOptions, LoginResult, LogoutOptions, SessionSnapshot, StepUpOptions, TokenSet } from "@verifyx/auth";
+import { AuthError, createAccount } from "@sigilen/auth";
+import type { AuthClient, Grant, GrantRequest, LoginOptions, LoginResult, LogoutOptions, SessionSnapshot, StepUpOptions, TokenSet } from "@sigilen/auth";
 
 export const SERVER_SNAPSHOT: SessionSnapshot = Object.freeze({ status: "loading", user: null, error: null });
 
@@ -81,7 +81,7 @@ export function createFakeClient(init: FakeClientInit = {}): {
     fetchUser: notUsed,
     fetch: notUsed,
     account: createAccount({
-      issuer: "https://acme.verifyx.example",
+      issuer: "https://acme.sigilen.example",
       clientId: "tracker",
       redirectUri: "https://tracker.example/callback",
       getGrant: notUsed,

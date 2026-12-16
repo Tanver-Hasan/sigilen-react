@@ -1,11 +1,11 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, expectTypeOf, it } from "vitest";
-import type { LoginOptions, LoginResult, StepUpOptions } from "@verifyx/auth";
-import { VerifyXProvider } from "./provider.js";
+import type { LoginOptions, LoginResult, StepUpOptions } from "@sigilen/auth";
+import { SigilenProvider } from "./provider.js";
 import { useAuth, type UseAuthResult } from "./hooks.js";
 import { RequireAuth } from "./require-auth.js";
 import { createFakeClient } from "./test-utils/fake-client.js";
-import type { AuthClient, SessionSnapshot } from "@verifyx/auth";
+import type { AuthClient, SessionSnapshot } from "@sigilen/auth";
 
 const ANON: SessionSnapshot = { status: "anonymous", user: null, error: null };
 const ADA: SessionSnapshot = { status: "authenticated", user: { sub: "user-1", name: "Ada" }, error: null };
@@ -15,7 +15,7 @@ const EVERY_LOGIN_FIELD: LoginOptions = {
   prompt: "consent",
   maxAge: 300,
   uiLocales: "en fr-CA",
-  acrValues: "urn:verifyx:acr:phr",
+  acrValues: "urn:sigilen:acr:phr",
   appState: "/orders",
   scope: "openid profile orders.read",
   resource: ["https://api.tracker.example", "https://api.billing.example"],
@@ -26,12 +26,12 @@ const EVERY_LOGIN_FIELD: LoginOptions = {
   database: "default",
   display: "popup",
   idTokenHint: "ID-MARKER-c60",
-  claims: JSON.stringify({ id_token: { acr: { values: ["urn:verifyx:acr:phr"] } } }),
+  claims: JSON.stringify({ id_token: { acr: { values: ["urn:sigilen:acr:phr"] } } }),
 };
 
 const EVERY_STEPUP_FIELD: StepUpOptions = {
   scope: "orders.write",
-  acrValues: "urn:verifyx:acr:phr",
+  acrValues: "urn:sigilen:acr:phr",
   maxAge: 60,
   appState: "/billing",
   resource: ["https://api.billing.example"],
@@ -43,7 +43,7 @@ const EVERY_STEPUP_FIELD: StepUpOptions = {
 
 function wrapperFor(client: AuthClient) {
   return function Wrapper({ children }: { readonly children?: React.ReactNode }) {
-    return <VerifyXProvider client={client} handleRedirect={false}>{children}</VerifyXProvider>;
+    return <SigilenProvider client={client} handleRedirect={false}>{children}</SigilenProvider>;
   };
 }
 
@@ -86,9 +86,9 @@ describe("C-09 authorize parameters pass through unchanged", () => {
       {
         wrapper: function Outer({ children }: { readonly children?: React.ReactNode }) {
           return (
-            <VerifyXProvider client={client} handleRedirect={false}>
+            <SigilenProvider client={client} handleRedirect={false}>
               <RequireAuth loginOptions={EVERY_LOGIN_FIELD}>{children}</RequireAuth>
-            </VerifyXProvider>
+            </SigilenProvider>
           );
         },
       },

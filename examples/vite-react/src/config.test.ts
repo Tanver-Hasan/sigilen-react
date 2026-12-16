@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readConfig } from "./config.js";
 
-const ISSUER = "https://acme.verifyx.example";
+const ISSUER = "https://acme.sigilen.example";
 
 function stubBase() {
-  vi.stubEnv("VITE_VERIFYX_ISSUER", ISSUER);
-  vi.stubEnv("VITE_VERIFYX_CLIENT_ID", "harbor");
+  vi.stubEnv("VITE_SIGILEN_ISSUER", ISSUER);
+  vi.stubEnv("VITE_SIGILEN_CLIENT_ID", "harbor");
 }
 
 afterEach(() => {
@@ -28,9 +28,9 @@ describe("readConfig", () => {
 
   it("uses the configured resource, API URL and scope when set", () => {
     stubBase();
-    vi.stubEnv("VITE_VERIFYX_RESOURCE", "https://api.other.example");
+    vi.stubEnv("VITE_SIGILEN_RESOURCE", "https://api.other.example");
     vi.stubEnv("VITE_BANK_API_URL", "http://localhost:5050");
-    vi.stubEnv("VITE_VERIFYX_SCOPE", "openid accounts:read");
+    vi.stubEnv("VITE_SIGILEN_SCOPE", "openid accounts:read");
     const result = readConfig();
     expect(result.ok).toBe(true);
     if (result.ok) {
@@ -53,10 +53,10 @@ describe("readConfig", () => {
     }
   });
 
-  it("keeps an explicit VITE_VERIFYX_SCOPE over the derived default", () => {
+  it("keeps an explicit VITE_SIGILEN_SCOPE over the derived default", () => {
     stubBase();
     vi.stubEnv("VITE_BANK_READ_SCOPE", "orders:read");
-    vi.stubEnv("VITE_VERIFYX_SCOPE", "openid orders:read");
+    vi.stubEnv("VITE_SIGILEN_SCOPE", "openid orders:read");
     const result = readConfig();
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.config.scope).toBe("openid orders:read");
@@ -71,13 +71,13 @@ describe("readConfig", () => {
   });
 
   it("lists the missing issuer and client id", () => {
-    vi.stubEnv("VITE_VERIFYX_ISSUER", "");
-    vi.stubEnv("VITE_VERIFYX_CLIENT_ID", "");
+    vi.stubEnv("VITE_SIGILEN_ISSUER", "");
+    vi.stubEnv("VITE_SIGILEN_CLIENT_ID", "");
     const result = readConfig();
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.missing).toContain("VITE_VERIFYX_ISSUER");
-      expect(result.missing).toContain("VITE_VERIFYX_CLIENT_ID");
+      expect(result.missing).toContain("VITE_SIGILEN_ISSUER");
+      expect(result.missing).toContain("VITE_SIGILEN_CLIENT_ID");
     }
   });
 });

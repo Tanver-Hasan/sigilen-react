@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { isAuthorizationCallback } from "@verifyx/auth";
-import type { AuthClient, AuthError, LoginResult } from "@verifyx/auth";
-import { VerifyXContext, type VerifyXContextValue } from "./context.js";
+import { isAuthorizationCallback } from "@sigilen/auth";
+import type { AuthClient, AuthError, LoginResult } from "@sigilen/auth";
+import { SigilenContext, type SigilenContextValue } from "./context.js";
 import { claimRedemption, defaultOnRedirect, finishRedirectOnce, pendingRedemption, toAuthError } from "./redirect.js";
 
-export interface VerifyXProviderProps {
+export interface SigilenProviderProps {
   readonly client: AuthClient;
   readonly onRedirect?: (result: LoginResult) => void;
   readonly handleRedirect?: boolean;
   readonly children?: ReactNode;
 }
 
-export function VerifyXProvider({ client, onRedirect, handleRedirect = true, children }: VerifyXProviderProps) {
+export function SigilenProvider({ client, onRedirect, handleRedirect = true, children }: SigilenProviderProps) {
   const [redirectError, setRedirectError] = useState<AuthError | null>(null);
   const [redirecting, setRedirecting] = useState(
     () =>
@@ -54,6 +54,6 @@ export function VerifyXProvider({ client, onRedirect, handleRedirect = true, chi
     };
   }, [client, handleRedirect]);
 
-  const value = useMemo<VerifyXContextValue>(() => ({ client, redirectError, redirecting }), [client, redirectError, redirecting]);
-  return <VerifyXContext.Provider value={value}>{children}</VerifyXContext.Provider>;
+  const value = useMemo<SigilenContextValue>(() => ({ client, redirectError, redirecting }), [client, redirectError, redirecting]);
+  return <SigilenContext.Provider value={value}>{children}</SigilenContext.Provider>;
 }
