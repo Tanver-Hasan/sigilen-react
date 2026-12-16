@@ -1,5 +1,5 @@
 import { Link, Route, Routes } from "react-router";
-import { RequireAuth } from "@verifyx/react";
+import { RequireAuth } from "@sigilen/react";
 import { AppLayout } from "./layout.js";
 import { ToastProvider, FullPageSpinner } from "./ui.js";
 import { Landing } from "./pages/landing.js";

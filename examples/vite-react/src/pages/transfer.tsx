@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { useAuth, useHasScope } from "@verifyx/react";
+import { useAuth, useHasScope } from "@sigilen/react";
 import { useBankApi } from "../api/use-bank-api.js";
 import { useApiQuery } from "../api/use-api-query.js";
 import { ApiError, InsufficientScope, StepUpRequired } from "../api/errors.js";
@@ -170,7 +170,7 @@ export function TransferPage() {
         (cause: unknown) => {
           setBusy(false);
           if (cause instanceof StepUpRequired) {
-            setChallenge({ acrValues: cause.acrValues ?? "urn:verifyx:aal:2", maxAge: cause.maxAge ?? 300 });
+            setChallenge({ acrValues: cause.acrValues ?? "urn:sigilen:aal:2", maxAge: cause.maxAge ?? 300 });
             return;
           }
           setSubmitError(cause instanceof Error ? cause : new Error(String(cause)));
@@ -183,13 +183,13 @@ export function TransferPage() {
   if (accounts.status !== "ready" || payees.status !== "ready") return <Spinner label="Loading transfer form" />;
 
   if (!canTransfer || challenge !== null) {
-    const wanted = challenge ?? { acrValues: "urn:verifyx:aal:2", maxAge: 300 };
+    const wanted = challenge ?? { acrValues: "urn:sigilen:aal:2", maxAge: 300 };
     return (
       <div className="page narrow">
         <div className="panel">
           <h1>Confirm it&rsquo;s you</h1>
           <p>
-            Sending money needs a recent second-factor check. Harbor Bank will ask VerifyX to verify you, then bring you
+            Sending money needs a recent second-factor check. Harbor Bank will ask Sigilen to verify you, then bring you
             right back to this transfer.
           </p>
           <button

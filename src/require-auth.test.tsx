@@ -1,15 +1,15 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { StrictMode, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AuthError, type LoginResult, type SessionSnapshot } from "@verifyx/auth";
-import { VerifyXProvider } from "./provider.js";
+import { AuthError, type LoginResult, type SessionSnapshot } from "@sigilen/auth";
+import { SigilenProvider } from "./provider.js";
 import { RequireAuth } from "./require-auth.js";
 import { createFakeClient } from "./test-utils/fake-client.js";
 
 const ANON: SessionSnapshot = { status: "anonymous", user: null, error: null };
 const ADA: SessionSnapshot = { status: "authenticated", user: { sub: "user-1", name: "Ada" }, error: null };
 const LOADING: SessionSnapshot = { status: "loading", user: null, error: null };
-const CALLBACK = "/callback?code=c1&state=s1&iss=https://acme.verifyx.example";
+const CALLBACK = "/callback?code=c1&state=s1&iss=https://acme.sigilen.example";
 
 afterEach(() => {
   window.history.replaceState(null, "", "/");
@@ -33,9 +33,9 @@ describe("RequireAuth", () => {
       window.history.replaceState(null, "", c.at);
       const { client, calls } = createFakeClient({ snapshot: ANON });
       const { unmount } = render(
-        <VerifyXProvider client={client}>
+        <SigilenProvider client={client}>
           <Guard returnTo={c.returnTo} />
-        </VerifyXProvider>,
+        </SigilenProvider>,
       );
       await waitFor(() => expect(calls.startLogin.length).toBe(1));
       expect(calls.startLogin[0]?.appState).toBe(c.want);
@@ -47,17 +47,17 @@ describe("RequireAuth", () => {
     const { client, calls } = createFakeClient({ snapshot: ANON });
     const { rerender } = render(
       <StrictMode>
-        <VerifyXProvider client={client}>
+        <SigilenProvider client={client}>
           <Guard />
-        </VerifyXProvider>
+        </SigilenProvider>
       </StrictMode>,
     );
     await waitFor(() => expect(calls.startLogin.length).toBe(1));
     rerender(
       <StrictMode>
-        <VerifyXProvider client={client}>
+        <SigilenProvider client={client}>
           <Guard />
-        </VerifyXProvider>
+        </SigilenProvider>
       </StrictMode>,
     );
     await act(async () => {});
@@ -68,9 +68,9 @@ describe("RequireAuth", () => {
     window.history.replaceState(null, "", "/orders");
     const { client, calls } = createFakeClient({ snapshot: ANON });
     render(
-      <VerifyXProvider client={client}>
+      <SigilenProvider client={client}>
         <Guard loginOptions={{ organization: "org1", connection: "github", prompt: "consent" }} />
-      </VerifyXProvider>,
+      </SigilenProvider>,
     );
     await waitFor(() => expect(calls.startLogin.length).toBe(1));
     const options = calls.startLogin[0];
@@ -83,9 +83,9 @@ describe("RequireAuth", () => {
   it("renders the fallback inside role=status while loading and doesn't sign in", () => {
     const { client, calls } = createFakeClient({ snapshot: LOADING });
     render(
-      <VerifyXProvider client={client}>
+      <SigilenProvider client={client}>
         <Guard fallback={<p>one moment</p>} />
-      </VerifyXProvider>,
+      </SigilenProvider>,
     );
     expect(screen.getByRole("status").textContent).toContain("one moment");
     expect(screen.queryByText("secret")).toBe(null);
@@ -95,9 +95,9 @@ describe("RequireAuth", () => {
   it("renders the children when authenticated and doesn't sign in", () => {
     const { client, calls } = createFakeClient({ snapshot: ADA });
     render(
-      <VerifyXProvider client={client}>
+      <SigilenProvider client={client}>
         <Guard />
-      </VerifyXProvider>,
+      </SigilenProvider>,
     );
     expect(screen.getByText("secret")).toBeTruthy();
     expect(calls.startLogin).toEqual([]);
@@ -110,9 +110,9 @@ describe("RequireAuth", () => {
       handleRedirect: () => Promise.reject(new AuthError("invalid_state", "unknown state")),
     });
     render(
-      <VerifyXProvider client={client}>
+      <SigilenProvider client={client}>
         <Guard errorFallback={(error) => <p>sign-in failed: {error.code}</p>} />
-      </VerifyXProvider>,
+      </SigilenProvider>,
     );
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("invalid_state"));
     expect(calls.startLogin).toEqual([]);
@@ -123,9 +123,9 @@ describe("RequireAuth", () => {
     const gate = new Promise<LoginResult>(() => {});
     const { client, calls } = createFakeClient({ snapshot: ANON, handleRedirect: () => gate });
     render(
-      <VerifyXProvider client={client}>
+      <SigilenProvider client={client}>
         <Guard fallback={<p>signing in</p>} />
-      </VerifyXProvider>,
+      </SigilenProvider>,
     );
     await act(async () => {});
     expect(calls.handleRedirect.length).toBe(1);
@@ -147,9 +147,9 @@ describe("RequireAuth", () => {
       },
     });
     render(
-      <VerifyXProvider client={fake.client}>
+      <SigilenProvider client={fake.client}>
         <Guard />
-      </VerifyXProvider>,
+      </SigilenProvider>,
     );
     await act(async () => {});
     act(() => fake.setSnapshot(ANON));
@@ -170,15 +170,15 @@ describe("RequireAuth", () => {
       startLogin: () => Promise.reject(new AuthError("invalid_request", "denied")),
     });
     const { rerender } = render(
-      <VerifyXProvider client={client}>
+      <SigilenProvider client={client}>
         <Guard errorFallback={(error) => <p>failed: {error.code}</p>} />
-      </VerifyXProvider>,
+      </SigilenProvider>,
     );
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("invalid_request"));
     rerender(
-      <VerifyXProvider client={client}>
+      <SigilenProvider client={client}>
         <Guard errorFallback={(error) => <p>failed: {error.code}</p>} />
-      </VerifyXProvider>,
+      </SigilenProvider>,
     );
     await act(async () => {});
     expect(calls.startLogin.length).toBe(1);
@@ -188,9 +188,9 @@ describe("RequireAuth", () => {
     const snapshot: SessionSnapshot = { status: "anonymous", user: null, error: new AuthError("invalid_grant", "refresh expired") };
     const { client, calls } = createFakeClient({ snapshot });
     render(
-      <VerifyXProvider client={client}>
+      <SigilenProvider client={client}>
         <Guard />
-      </VerifyXProvider>,
+      </SigilenProvider>,
     );
     await waitFor(() => expect(calls.startLogin.length).toBe(1));
     await act(async () => {});
@@ -200,9 +200,9 @@ describe("RequireAuth", () => {
   it("C-60 the guard's DOM holds no token string", () => {
     const { client } = createFakeClient({ snapshot: ADA });
     const { container } = render(
-      <VerifyXProvider client={client}>
+      <SigilenProvider client={client}>
         <Guard />
-      </VerifyXProvider>,
+      </SigilenProvider>,
     );
     expect(container.innerHTML).not.toContain("AT-MARKER-c60");
     expect(container.innerHTML).not.toContain("RT-MARKER-c60");

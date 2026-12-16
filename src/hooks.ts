@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { AuthClient, AuthError, LoginOptions, LoginResult, LogoutOptions, SessionSnapshot, StepUpOptions } from "@verifyx/auth";
+import type { AuthClient, AuthError, LoginOptions, LoginResult, LogoutOptions, SessionSnapshot, StepUpOptions } from "@sigilen/auth";
 import { useClient, useRedirectError, useRedirecting } from "./context.js";
 
 export type AuthAction = "login" | "popup" | "logout" | "stepUp";

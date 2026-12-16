@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { isAuthorizationCallback } from "@verifyx/auth";
-import type { AuthError, LoginResult } from "@verifyx/auth";
+import { isAuthorizationCallback } from "@sigilen/auth";
+import type { AuthError, LoginResult } from "@sigilen/auth";
 import { useClient } from "./context.js";
 import { finishRedirectOnce, toAuthError } from "./redirect.js";
 

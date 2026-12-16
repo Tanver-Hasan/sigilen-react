@@ -1,4 +1,4 @@
-import { createAuthClient, type AuthClient } from "@verifyx/auth";
+import { createAuthClient, type AuthClient } from "@sigilen/auth";
 import { readConfig, type SampleConfig, type SampleConfigResult } from "./config.js";
 import { proxiedDiscoveryUrl } from "./discovery-proxy.js";
 
@@ -12,7 +12,7 @@ function build(): AuthSetup {
   const configResult = readConfig();
   if (!configResult.ok) return { configResult, client: null, error: null };
   const config: SampleConfig = configResult.config;
-  // Dev only (VerifyX#2384): route just the issuer's discovery/JWKS requests
+  // Dev only (Sigilen#2384): route just the issuer's discovery/JWKS requests
   // through the Vite proxy. Token, userinfo, revoke and API calls stay direct.
   const devFetch: typeof fetch = (input, init) => {
     const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;

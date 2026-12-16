@@ -1,16 +1,16 @@
 import { StrictMode } from "react";
 import { act, render, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AuthError, type AuthClient, type SessionSnapshot } from "@verifyx/auth";
+import { AuthError, type AuthClient, type SessionSnapshot } from "@sigilen/auth";
 import { useAuth, useAuthClient, useSession } from "./hooks.js";
-import { VerifyXProvider } from "./provider.js";
+import { SigilenProvider } from "./provider.js";
 import { createFakeClient } from "./test-utils/fake-client.js";
 
 const ADA: SessionSnapshot = { status: "authenticated", user: { sub: "user-1", name: "Ada" }, error: null };
 
 function wrapperFor(client: AuthClient) {
   return function Wrapper({ children }: { readonly children?: React.ReactNode }) {
-    return <VerifyXProvider client={client}>{children}</VerifyXProvider>;
+    return <SigilenProvider client={client}>{children}</SigilenProvider>;
   };
 }
 
@@ -28,7 +28,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("VerifyXProvider and session hooks", () => {
+describe("SigilenProvider and session hooks", () => {
   it("C-60 no token in hook results, context or DOM", () => {
     const { client, calls } = createFakeClient({ snapshot: ADA });
     const seen: unknown[] = [];
@@ -124,7 +124,7 @@ describe("VerifyXProvider and session hooks", () => {
         wrapper: strict
           ? ({ children }: { readonly children?: React.ReactNode }) => (
               <StrictMode>
-                <VerifyXProvider client={client}>{children}</VerifyXProvider>
+                <SigilenProvider client={client}>{children}</SigilenProvider>
               </StrictMode>
             )
           : wrapper,
@@ -152,7 +152,7 @@ describe("VerifyXProvider and session hooks", () => {
       ["useAuthClient", useAuthClient],
     ];
     for (const [name, hook] of hooks) {
-      expect(() => renderHook(() => hook())).toThrow(`${name} must be used inside <VerifyXProvider>.`);
+      expect(() => renderHook(() => hook())).toThrow(`${name} must be used inside <SigilenProvider>.`);
     }
   });
 });

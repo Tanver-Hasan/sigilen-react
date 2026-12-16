@@ -12,12 +12,12 @@ import {
   type SessionSnapshot,
   type StepUpOptions,
   type TokenSet,
-} from "@verifyx/auth";
-import { VerifyXProvider } from "@verifyx/react";
+} from "@sigilen/auth";
+import { SigilenProvider } from "@sigilen/react";
 import { App } from "./App.js";
 import { SetupError } from "./setup-error.js";
 
-const ISSUER = "https://acme.verifyx.example";
+const ISSUER = "https://acme.sigilen.example";
 const RESOURCE = "https://api.harbor-bank.example";
 
 const ANON: SessionSnapshot = { status: "anonymous", user: null, error: null };
@@ -50,7 +50,7 @@ const PAYEES = {
   ],
 };
 
-const ME = { sub: "user-1", scope: ["accounts:read", "transfers:write"], acr: "urn:verifyx:aal:2", authTime: 1_770_000_000, bound: true };
+const ME = { sub: "user-1", scope: ["accounts:read", "transfers:write"], acr: "urn:sigilen:aal:2", authTime: 1_770_000_000, bound: true };
 
 const TRANSFER = {
   transfer: {
@@ -94,7 +94,7 @@ function createBankFake(): BankFake {
               status: 401,
               headers: {
                 "content-type": "application/json",
-                "www-authenticate": 'DPoP error="insufficient_user_authentication", acr_values="urn:verifyx:aal:2", max_age=300',
+                "www-authenticate": 'DPoP error="insufficient_user_authentication", acr_values="urn:sigilen:aal:2", max_age=300',
               },
             }),
           );
@@ -194,14 +194,14 @@ function createSampleFake(bank: BankFake, hasScopeImpl: (scope: string) => boole
 function TestRoot({ client }: { readonly client: AuthClient }) {
   const navigate = useNavigate();
   return (
-    <VerifyXProvider
+    <SigilenProvider
       client={client}
       onRedirect={(result) => {
         void navigate(safeReturnTo(result.appState, "/"), { replace: true });
       }}
     >
       <App />
-    </VerifyXProvider>
+    </SigilenProvider>
   );
 }
 
@@ -215,8 +215,8 @@ function renderAt(client: AuthClient, path: string) {
 }
 
 function stubEnv() {
-  vi.stubEnv("VITE_VERIFYX_ISSUER", ISSUER);
-  vi.stubEnv("VITE_VERIFYX_CLIENT_ID", "harbor");
+  vi.stubEnv("VITE_SIGILEN_ISSUER", ISSUER);
+  vi.stubEnv("VITE_SIGILEN_CLIENT_ID", "harbor");
 }
 
 function authenticated(): SessionSnapshot {
@@ -304,12 +304,12 @@ describe("Harbor Bank", () => {
       await Promise.resolve();
     });
     expect(fake.calls.stepUp.length).toBe(1);
-    expect(fake.calls.stepUp[0]?.acrValues).toBe("urn:verifyx:aal:2");
+    expect(fake.calls.stepUp[0]?.acrValues).toBe("urn:sigilen:aal:2");
     expect(fake.calls.stepUp[0]?.maxAge).toBe(300);
     expect(fake.calls.stepUp[0]?.appState).toBe("/app/transfer?resume=1");
     expect(window.sessionStorage.getItem("harbor:transfer-draft")).not.toBeNull();
 
-    // Back from VerifyX: the draft restores review and completes.
+    // Back from Sigilen: the draft restores review and completes.
     window.sessionStorage.setItem(
       "harbor:transfer-draft",
       JSON.stringify({ fromAccountId: "a-check", to: { type: "payee", payeeId: "p-1" }, amountCents: 5000, memo: "electric bill", idempotencyKey: "idem-1" }),
@@ -383,11 +383,11 @@ describe("Harbor Bank", () => {
   });
 
   it("renders the setup error when the config is missing", async () => {
-    vi.stubEnv("VITE_VERIFYX_ISSUER", "");
-    vi.stubEnv("VITE_VERIFYX_CLIENT_ID", "");
+    vi.stubEnv("VITE_SIGILEN_ISSUER", "");
+    vi.stubEnv("VITE_SIGILEN_CLIENT_ID", "");
     render(<SetupError />);
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
-    expect(screen.getByText("VITE_VERIFYX_ISSUER")).toBeTruthy();
-    expect(screen.getByText("VITE_VERIFYX_CLIENT_ID")).toBeTruthy();
+    expect(screen.getByText("VITE_SIGILEN_ISSUER")).toBeTruthy();
+    expect(screen.getByText("VITE_SIGILEN_CLIENT_ID")).toBeTruthy();
   });
 });

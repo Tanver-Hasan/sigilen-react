@@ -1,5 +1,5 @@
 {
-  "name": "verifyx-demo-api",
+  "name": "sigilen-demo-api",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -14,7 +14,7 @@
   },
   "devDependencies": {
     "@types/node": "26.6.11",
-    "@verifyx/auth": "https://github.com/Tanver-Hasan/verifyx-js/releases/download/v0.1.0-alpha.0/verifyx-auth-0.1.0-alpha.0.tgz",
+    "@sigilen/auth": "https://github.com/Tanver-Hasan/sigilen-js/releases/download/v0.1.0-alpha.0/sigilen-auth-0.1.0-alpha.0.tgz",
     "tsx": "4.23.15",
     "typescript": "5.9.3"
   }

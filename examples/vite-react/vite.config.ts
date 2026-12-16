@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import { allowedDiscoveryPaths, DISCOVERY_PREFIX } from "./src/discovery-proxy.js";
 
 /**
- * Dev-only workaround for Tanver-Hasan/VerifyX#2384: the issuer serves
+ * Dev-only workaround for Tanver-Hasan/sigilen#2384: the issuer serves
  * discovery and JWKS without CORS for the dev origin, so this middleware
  * relays just those three paths. Everything else stays a direct call.
  */
@@ -11,7 +11,7 @@ function discoveryProxy(issuer: string): Plugin {
   const allowed = new Set(allowedDiscoveryPaths(issuer));
   const origin = new URL(issuer).origin;
   return {
-    name: "verifyx-discovery-proxy",
+    name: "sigilen-discovery-proxy",
     configureServer(server) {
       server.middlewares.use(DISCOVERY_PREFIX, (req, res) => {
         const path = new URL(req.url ?? "/", "http://localhost").pathname;
@@ -41,7 +41,7 @@ function discoveryProxy(issuer: string): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
-  const issuer = env.VITE_VERIFYX_ISSUER;
+  const issuer = env.VITE_SIGILEN_ISSUER;
   const plugins: PluginOption[] = [react()];
   if (issuer !== undefined && issuer !== "") {
     try {

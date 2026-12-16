@@ -1,15 +1,15 @@
 import { StrictMode } from "react";
 import { act, render, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AuthError, type AuthClient, type LoginResult } from "@verifyx/auth";
+import { AuthError, type AuthClient, type LoginResult } from "@sigilen/auth";
 import { useAuth } from "./hooks.js";
-import { VerifyXProvider, type VerifyXProviderProps } from "./provider.jsx";
+import { SigilenProvider, type SigilenProviderProps } from "./provider.jsx";
 import { useHandleRedirect } from "./use-handle-redirect.js";
 import { RequireAuth } from "./require-auth.js";
 import { createFakeClient, SERVER_SNAPSHOT } from "./test-utils/fake-client.js";
 
 const ADA = { status: "authenticated", user: { sub: "user-1", name: "Ada" }, error: null } as const;
-const ISS = encodeURIComponent("https://acme.verifyx.example");
+const ISS = encodeURIComponent("https://acme.sigilen.example");
 
 function setUrl(path: string): string {
   const url = `${location.origin}${path}`;
@@ -22,8 +22,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function renderProvider(props: Partial<VerifyXProviderProps> & Pick<VerifyXProviderProps, "client">, strict = false) {
-  const tree = <VerifyXProvider {...props} />;
+function renderProvider(props: Partial<SigilenProviderProps> & Pick<SigilenProviderProps, "client">, strict = false) {
+  const tree = <SigilenProvider {...props} />;
   return render(strict ? <StrictMode>{tree}</StrictMode> : tree);
 }
 
@@ -79,9 +79,9 @@ describe("finishing the redirect", () => {
     const { client, calls } = createFakeClient({ handleRedirect: () => Promise.resolve(result) });
     const wrapper = ({ children }: { readonly children?: React.ReactNode }) => (
       <StrictMode>
-        <VerifyXProvider client={client} handleRedirect={false}>
+        <SigilenProvider client={client} handleRedirect={false}>
           {children}
-        </VerifyXProvider>
+        </SigilenProvider>
       </StrictMode>
     );
     const { result: state } = renderHook(() => useHandleRedirect(), { wrapper });
@@ -99,9 +99,9 @@ describe("finishing the redirect", () => {
     const onRedirect = vi.fn();
     const wrapper = ({ children }: { readonly children?: React.ReactNode }) => (
       <StrictMode>
-        <VerifyXProvider client={client} onRedirect={onRedirect}>
+        <SigilenProvider client={client} onRedirect={onRedirect}>
           {children}
-        </VerifyXProvider>
+        </SigilenProvider>
       </StrictMode>
     );
     const { result } = renderHook(() => useAuth(), { wrapper });
@@ -113,9 +113,9 @@ describe("finishing the redirect", () => {
     setUrl(`/callback?code=c1&state=s1&iss=${ISS}`);
     const { client } = createFakeClient({ handleRedirect: () => Promise.reject(new AuthError("invalid_state", "replay")) });
     const wrapper = ({ children }: { readonly children?: React.ReactNode }) => (
-      <VerifyXProvider client={client} handleRedirect={false}>
+      <SigilenProvider client={client} handleRedirect={false}>
         {children}
-      </VerifyXProvider>
+      </SigilenProvider>
     );
     const { result } = renderHook(() => useHandleRedirect(), { wrapper });
     await waitFor(() => expect(result.current.status).toBe("error"));
@@ -127,9 +127,9 @@ describe("finishing the redirect", () => {
     setUrl(`/callback?code=c1&state=s1&iss=${ISS}`);
     const { client } = createFakeClient({ handleRedirect: () => Promise.reject(new TypeError("network down")) });
     const wrapper = ({ children }: { readonly children?: React.ReactNode }) => (
-      <VerifyXProvider client={client} handleRedirect={false}>
+      <SigilenProvider client={client} handleRedirect={false}>
         {children}
-      </VerifyXProvider>
+      </SigilenProvider>
     );
     const { result } = renderHook(() => useHandleRedirect(), { wrapper });
     await waitFor(() => expect(result.current.status).toBe("error"));
@@ -141,9 +141,9 @@ describe("finishing the redirect", () => {
     setUrl("/orders");
     const { client, calls } = createFakeClient();
     const wrapper = ({ children }: { readonly children?: React.ReactNode }) => (
-      <VerifyXProvider client={client} handleRedirect={false}>
+      <SigilenProvider client={client} handleRedirect={false}>
         {children}
-      </VerifyXProvider>
+      </SigilenProvider>
     );
     const { result } = renderHook(() => useHandleRedirect(), { wrapper });
     await waitFor(() => expect(result.current.status).toBe("done"));
@@ -181,12 +181,12 @@ describe("a provider remounted mid-redemption", () => {
       return null;
     }
     return (
-      <VerifyXProvider key={key} client={client} onRedirect={onRedirect}>
+      <SigilenProvider key={key} client={client} onRedirect={onRedirect}>
         <RequireAuth fallback={null}>
           <p>guarded</p>
         </RequireAuth>
         <Probe />
-      </VerifyXProvider>
+      </SigilenProvider>
     );
   }
 
