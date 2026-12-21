@@ -1,6 +1,6 @@
 {
   "name": "@sigilen/react",
-  "version": "0.1.0-alpha.0",
+  "version": "0.1.0-alpha.1",
   "description": "React bindings for @sigilen/auth: provider, hooks and route guard.",
   "type": "module",
   "license": "MIT",
@@ -42,7 +42,7 @@
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@sigilen/auth": "https://github.com/Tanver-Hasan/sigilen-js/releases/download/v0.1.0-alpha.0/sigilen-auth-0.1.0-alpha.0.tgz",
+    "@sigilen/auth": "https://github.com/Tanver-Hasan/sigilen-js/releases/download/v0.1.0-alpha.1/sigilen-auth-0.1.0-alpha.1.tgz",
     "jsdom": "31.0.1",
     "publint": "0.3.25",
     "react": "19.3.1",
