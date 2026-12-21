@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.1
 
+- The package is renamed from `@verifyx/react` to `@sigilen/react` (the alpha.0 tarball was `verifyx-react-0.1.0-alpha.0.tgz`; this one is `sigilen-react-0.1.0-alpha.1.tgz`), and it now builds against `@sigilen/auth` 0.1.0-alpha.1.
 - A provider remounted while a callback redemption is in flight keeps `redirecting` true through `pendingRedemption` and delivers `onRedirect`/`redirectError` exactly once via `claimRedemption`.
 - `useOrganization()` resolves the organization claims for an authenticated session that has no ID token (`user` is null), keying the read on the snapshot.
 - The `examples/vite-react` sample is now Harbor Bank, a banking dashboard against `examples/demo-api`: guarded `/app/*` routes, cross-origin grant calls with DPoP, `transfers:write` scope gating, RFC 9470 step-up with a sessionStorage draft resume, organization badge and hosted account links.

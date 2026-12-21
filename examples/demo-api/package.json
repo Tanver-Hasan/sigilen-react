@@ -14,7 +14,7 @@
   },
   "devDependencies": {
     "@types/node": "26.6.11",
-    "@sigilen/auth": "https://github.com/Tanver-Hasan/sigilen-js/releases/download/v0.1.0-alpha.0/sigilen-auth-0.1.0-alpha.0.tgz",
+    "@sigilen/auth": "https://github.com/Tanver-Hasan/sigilen-js/releases/download/v0.1.0-alpha.1/sigilen-auth-0.1.0-alpha.1.tgz",
     "tsx": "4.23.15",
     "typescript": "5.9.3"
   }
