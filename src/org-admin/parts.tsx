@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FocusEvent, type ReactNode } from "react";
 import type { OrganizationOverview, OrganizationPortalSection, OrganizationSection, StepUpChallenge } from "@sigilen/auth";
-import { useAdminContext } from "./context.js";
+import { useAdminContext, useOrganizationApi } from "./context.js";
 import { errorText, outcomeOf, type Outcome } from "./outcome.js";
 import { translator, type OrganizationAdminText, type Translate } from "./text.js";
 import type { UseChangeResult } from "./use-change.js";
@@ -97,7 +97,7 @@ export function Section({ part, name, title, t, loading, ready, error = null, re
 
 /** Two live regions that are always there: a region that appears together with its text is often not read out. */
 function OutcomeMessage({ outcome, confirmSignIn, t }: { readonly outcome: Outcome | null; readonly t: Translate } & Pick<UseChangeResult, "confirmSignIn">) {
-  const urgent = outcome?.kind === "error" || outcome?.kind === "warning";
+  const urgent = outcome !== null && ["error", "warning", "unknown", "organizationChanged"].includes(outcome.kind);
   const content = outcome === null ? null : <OutcomeText outcome={outcome} t={t} />;
   return (
     <div className="sigilen-org-outcome" data-kind={outcome?.kind}>
@@ -105,6 +105,7 @@ function OutcomeMessage({ outcome, confirmSignIn, t }: { readonly outcome: Outco
       <div role="alert">{urgent ? content : null}</div>
       {outcome?.kind === "signIn" ? <SignInButton challenge={outcome.challenge} confirm={confirmSignIn} t={t} /> : null}
       {outcome?.kind === "handoff" ? <HandoffButton section={outcome.section} label={t("handoffAction")} t={t} /> : null}
+      {outcome?.kind === "organizationChanged" ? <ReloadButton t={t} /> : null}
     </div>
   );
 }
@@ -122,6 +123,10 @@ function OutcomeText({ outcome, t }: { readonly outcome: Outcome; readonly t: Tr
       return t("repeatAction");
     case "handoff":
       return t("handoffRequired");
+    case "unknown":
+      return t("unknownResult");
+    case "organizationChanged":
+      return t("organizationChanged");
     case "error":
       return errorText(outcome.error, t);
   }
@@ -131,6 +136,22 @@ function SignInButton({ challenge, confirm, t }: { readonly challenge: StepUpCha
   return (
     <button type="button" className="sigilen-org-button" onClick={() => confirm(challenge)}>
       {t(challenge === null ? "sessionEndedAction" : "signInAgainAction")}
+    </button>
+  );
+}
+
+function ReloadButton({ t, also }: { readonly t: Translate; readonly also?: (() => void) | undefined }) {
+  const { reload } = useAdminContext();
+  return (
+    <button
+      type="button"
+      className="sigilen-org-button"
+      onClick={() => {
+        reload();
+        also?.();
+      }}
+    >
+      {t("organizationChangedAction")}
     </button>
   );
 }
@@ -155,6 +176,10 @@ export function ErrorMessage({ error, t, retry }: { readonly error: unknown; rea
           }}
           t={t}
         />
+      ) : outcome.kind === "handoff" ? (
+        <HandoffButton section={outcome.section} label={t("handoffAction")} t={t} />
+      ) : outcome.kind === "organizationChanged" ? (
+        <ReloadButton t={t} also={retry} />
       ) : retry !== undefined ? (
         <button
           type="button"
@@ -257,10 +282,18 @@ export function ConfirmButton({ busy, label, question, t, onConfirm, children }:
 
 /** Goes on in the hosted portal. The address works once and is never shown. */
 export function HandoffButton({ section, label, t }: { readonly section: OrganizationPortalSection; readonly label: ReactNode; readonly t: Translate }) {
-  const { api, returnUrl, navigate, signIn } = useAdminContext();
+  const { returnUrl, navigate, signIn } = useAdminContext();
+  const api = useOrganizationApi();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const outcome = error === null ? null : outcomeOf(error, section);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   return (
     <span className="sigilen-org-handoff">
       <ActionButton
@@ -270,7 +303,9 @@ export function HandoffButton({ section, label, t }: { readonly section: Organiz
           setError(null);
           api
             .createHandoff({ section, returnUrl })
-            .then(({ url }) => navigate(url))
+            .then(({ url }) => {
+              if (mounted.current) navigate(url);
+            })
             .catch(setError)
             .finally(() => setBusy(false));
         }}
@@ -289,6 +324,7 @@ export function HandoffButton({ section, label, t }: { readonly section: Organiz
           t={t}
         />
       ) : null}
+      {outcome?.kind === "organizationChanged" ? <ReloadButton t={t} /> : null}
     </span>
   );
 }

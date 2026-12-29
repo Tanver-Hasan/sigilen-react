@@ -1,5 +1,5 @@
 import type { OrganizationLogStreamKind } from "@sigilen/auth";
-import { useAdminContext } from "./context.js";
+import { useAdminContext, useOrganizationApi } from "./context.js";
 import { ActionButton, ConfirmButton, Form, Gate, Input, readState, Section, Select, useTranslate, When, type Inner, type PartProps } from "./parts.js";
 import { named } from "./text.js";
 import { useChange } from "./use-change.js";
@@ -18,7 +18,8 @@ export function LogStreams(part: PartProps) {
 }
 
 function Streams({ part, t, manage }: Inner) {
-  const { api, revisions } = useAdminContext();
+  const { revisions } = useAdminContext();
+  const api = useOrganizationApi();
   const change = useChange("log_streams");
   const read = useLoad(() => api.listLogStreams(), [api, revisions.log_streams]);
   return (
@@ -62,8 +63,10 @@ function Streams({ part, t, manage }: Inner) {
             const result = await change.run(() => api.createLogStream({ kind, endpoint: value("endpoint"), secret: value("secret") }), {
               say: () => t("logStreams.created"),
             });
-            // Also when it waits for approval: the secret does not stay in the page until then.
-            if (result !== null) form.reset();
+            if (result?.status === "done") form.reset();
+            // The secret does not stay in the page until the change is approved.
+            const secret = form.elements.namedItem("secret");
+            if (result?.status === "approval_required" && secret instanceof HTMLInputElement) secret.value = "";
           }}
         >
           <Select label={t("logStreams.kind")} name="kind" options={KINDS.map((kind) => ({ value: kind, label: t(`logStreams.kind.${kind}`) }))} />

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { OrganizationSecurityPolicy, OrganizationSecurityUpdate } from "@sigilen/auth";
-import { useAdminContext } from "./context.js";
+import { useAdminContext, useOrganizationApi } from "./context.js";
 import { ActionButton, Gate, readState, Section, useTranslate, type Inner, type PartProps } from "./parts.js";
 import { named, type Translate } from "./text.js";
 import { useChange, type UseChangeResult } from "./use-change.js";
@@ -17,7 +17,8 @@ export function SecurityPolicy(part: PartProps) {
 }
 
 function Security({ part, t, manage }: Inner) {
-  const { api, revisions } = useAdminContext();
+  const { revisions } = useAdminContext();
+  const api = useOrganizationApi();
   const change = useChange("security");
   const read = useLoad(() => api.getSecurityPolicy(), [api, revisions.security]);
   const policy = read.data;

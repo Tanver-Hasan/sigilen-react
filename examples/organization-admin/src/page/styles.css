@@ -139,7 +139,9 @@ section[data-sigilen-org] {
 }
 
 .sigilen-org-outcome[data-kind="error"],
-.sigilen-org-outcome[data-kind="warning"] {
+.sigilen-org-outcome[data-kind="warning"],
+.sigilen-org-outcome[data-kind="unknown"],
+.sigilen-org-outcome[data-kind="organizationChanged"] {
   border-color: var(--danger);
 }
 

@@ -1,5 +1,5 @@
 import type { OrganizationConnection } from "@sigilen/auth";
-import { useAdminContext } from "./context.js";
+import { useAdminContext, useOrganizationApi } from "./context.js";
 import { ConfirmButton, Gate, HandoffButton, readState, Section, useDay, useTranslate, When, type Inner, type PartProps } from "./parts.js";
 import type { Translate } from "./text.js";
 import { useChange } from "./use-change.js";
@@ -21,7 +21,8 @@ function testText(test: OrganizationConnection["test"], t: Translate, day: (at: 
 }
 
 function Connections({ part, t, manage }: Inner) {
-  const { api, revisions } = useAdminContext();
+  const { revisions } = useAdminContext();
+  const api = useOrganizationApi();
   const day = useDay();
   const read = useLoad(async () => {
     const connections = await api.listConnections();
@@ -58,7 +59,8 @@ export function ProvisioningStatus(part: PartProps) {
 }
 
 function Provisioning({ part, t, manage }: Inner) {
-  const { api, revisions } = useAdminContext();
+  const { revisions } = useAdminContext();
+  const api = useOrganizationApi();
   const day = useDay();
   const change = useChange("scim");
   const read = useLoad(() => api.getProvisioning(), [api, revisions.scim]);

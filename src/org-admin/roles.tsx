@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { OrganizationRole } from "@sigilen/auth";
-import { useAdminContext } from "./context.js";
+import { useAdminContext, useOrganizationApi } from "./context.js";
 import { ActionButton, ConfirmButton, Form, Gate, Input, readState, Section, useTranslate, type Inner, type PartProps } from "./parts.js";
 import { useChange } from "./use-change.js";
 import { useLoad } from "./use-load.js";
@@ -16,7 +16,8 @@ export function RoleList(part: PartProps) {
 }
 
 function Roles({ part, t, manage }: Inner) {
-  const { api, revisions } = useAdminContext();
+  const { revisions } = useAdminContext();
+  const api = useOrganizationApi();
   const change = useChange("roles");
   const [renaming, setRenaming] = useState<string | null>(null);
   const read = useLoad(() => api.listRoles(), [api, revisions.roles]);
@@ -89,7 +90,7 @@ function Roles({ part, t, manage }: Inner) {
               () => api.createRole({ name: value("name"), slug: value("slug"), description: value("description") }),
               { say: () => t("roles.created") },
             );
-            if (result !== null) form.reset();
+            if (result?.status === "done") form.reset();
           }}
         >
           <Input label={t("roles.name")} name="name" required maxLength={120} />

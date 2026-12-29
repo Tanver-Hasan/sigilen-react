@@ -122,7 +122,7 @@ import { RequireAuth } from "@sigilen/react";
 
 ## Organization administration
 
-`@sigilen/react/org-admin` has the parts of a settings page where an administrator of a customer organization manages it: profile, members, invitations, help for a member, roles, domains, single sign-on and provisioning status, sign-in security, log streams, audit log and approvals. It needs no `SigilenProvider`.
+`@sigilen/react/org-admin` has the parts of a settings page where an administrator of a customer organization manages it: profile, members, invitations, help for a member, roles, domains, single sign-on and provisioning status, sign-in security, log streams, audit log, agents and approvals. It needs no `SigilenProvider`.
 
 ```tsx
 import { createOrganizationApi, DomainList, MemberList, OrganizationAdminProvider } from "@sigilen/react/org-admin";
@@ -152,13 +152,17 @@ const api = createOrganizationApi({ apiBase: "/api/organization" }); // your ser
 | `SecurityPolicy` | `security` |
 | `LogStreams` | `log_streams` |
 | `AuditLog` | `audit` |
-| `ApprovalsInbox` | everyone sees what they may; a person with full access decides |
+| `AgentGrants` | `agents` |
+| `ApprovalsInbox` | everyone sees what they may; a person who may approve decides |
 | `ManageInPortalButton` | opens the hosted portal, at `section` when you give one |
 
 - **What a person sees.** A part shows nothing, and asks nothing, when its section is closed to the person. It has no buttons when they may only look. `MemberSupportMenu` always offers its actions to a person who may manage members: whether the tenant allows them is known only when one is tried. This is a courtesy: the server decides every call. `useOrganizationAdmin()` returns the same facts for parts of your own.
-- **Scopes.** Ask for the `org:*` scopes of the sections that you show. Only a sign-in with every scope of the person's sections counts as full access, which `ApprovalsInbox` needs for its buttons.
+- **Scopes.** Ask for the `org:*` scopes of the sections that you show. The buttons of `ApprovalsInbox` need `org:approvals:decide`, which Sigilen gives only to an administrator with full access. A person may change other administrators only when the sign-in asked for every section that is open to them, also one that you have no part for, such as `org:agents:*`.
+- **A hidden profile.** Sigilen does not give `org:profile:read` when the tenant hides the profile. The other parts work all the same: the sections and the organization then come from the token, without the display name and the contacts, and changes to other administrators are not offered.
+- **Another organization.** Every call names the organization on screen. When the person has signed in to another one since, for example in another tab, nothing is sent: the part says so and offers to show the current organization. A new `api`, or another organization in the answer, starts all parts again, and late answers are dropped. Keep your own state about members inside the provider, so that it goes too. `useOrganizationAdmin().api` is null until the organization is known.
+- **No usable answer.** After a timeout or an answer that cannot be read, a change may have been made. The part says that and reads its list again.
 - **A new sign-in.** `onSignInRequired` gets `{ acrValues, maxAge }` when the server wants a stronger or fresh sign-in, and `null` when the session has ended. Leave the page, or return a promise that resolves when a window of its own is done. The part then asks the person to repeat the change. It never repeats one by itself.
-- **Approvals.** When a change needs a second administrator, the part says that nothing has changed yet.
+- **Approvals.** When a change needs a second administrator, the part says that nothing has changed yet. Once it is approved, the change is made again with exactly the same values, a secret included. The form keeps them, except the secret.
 - **Secrets** are never shown here. Creating a provisioning token, resetting a second factor, and changing contacts or single sign-on open the hosted portal, which comes back to `returnUrl`. What the address says on the way back is only a hint: the parts read the data again.
 - **Text.** English by default. Pass `text` to the provider, or to one part, with the keys of `ORGANIZATION_ADMIN_TEXT`. `locale` is for dates.
 - **Look.** The package has no styles. Each part is a `<section data-sigilen-org>` with a class such as `sigilen-org-members`, plus your `className`; `headingLevel` sets its heading. Inside are `sigilen-org-title`, `-subtitle`, `-outcome` (`data-kind`), `-loading`, `-error`, `-form`, `-filter`, `-field`, `-list`, `-table`, `-actions`, `-record`, `-confirm`, `-button` (`data-danger`), `-link` and `-handoff`. States are in `data-status`. The example has [a stylesheet](examples/organization-admin/src/page/styles.css) to start from. Do not hide the empty live regions with `display: none`: screen readers then miss the first message.

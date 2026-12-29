@@ -1,4 +1,4 @@
-import { useAdminContext } from "./context.js";
+import { useAdminContext, useOrganizationApi } from "./context.js";
 import { ActionButton, ConfirmButton, Gate, Input, MoreButton, readState, Section, useTranslate, When, type Inner, type PartProps } from "./parts.js";
 import { useChange } from "./use-change.js";
 import { useLoad, usePages } from "./use-load.js";
@@ -14,7 +14,8 @@ export function InviteMember(part: PartProps) {
 }
 
 function Invite({ part, t }: Inner) {
-  const { api, revisions } = useAdminContext();
+  const { revisions } = useAdminContext();
+  const api = useOrganizationApi();
   const change = useChange("members");
   const read = useLoad(() => api.listAssignableRoles(), [api, revisions.roles]);
   const roles = read.data ?? [];
@@ -31,7 +32,7 @@ function Invite({ part, t }: Inner) {
             say: ({ emailSent }) =>
               emailSent ? t("invitations.sent", { email }) : { kind: "warning", text: t("invitations.notSent", { email }) },
           });
-          if (result !== null) form.reset();
+          if (result?.status === "done") form.reset();
         }}
       >
         <Input label={t("invitations.email")} name="email" type="email" required maxLength={254} />
@@ -64,7 +65,8 @@ export function InvitationList(part: PartProps) {
 }
 
 function Invitations({ part, t, manage }: Inner) {
-  const { api, revisions } = useAdminContext();
+  const { revisions } = useAdminContext();
+  const api = useOrganizationApi();
   const change = useChange("members");
   const pages = usePages(
     async (cursor) => {

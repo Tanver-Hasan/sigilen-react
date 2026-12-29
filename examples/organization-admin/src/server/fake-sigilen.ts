@@ -24,7 +24,10 @@ const MEMBER = {
 export async function createFakeSigilen(scope = DEFAULT_SCOPE) {
   const { privateKey, publicKey } = await generateKeyPair("ES256");
   const jwk = { ...(await exportJWK(publicKey)), alg: "ES256", kid: "k1", use: "sig" };
-  const nonces = new Map<string, string>();
+  const signIns = new Map<string, { readonly nonce: string; readonly organization: string }>();
+  /** The organization of each access token. */
+  const organizations = new Map<string, string>();
+  const revoked: string[] = [];
   const tokens: string[] = [];
   const calls: string[] = [];
   let stepUp = false;
@@ -49,22 +52,23 @@ export async function createFakeSigilen(scope = DEFAULT_SCOPE) {
   }
 
   async function token(body: URLSearchParams, jkt: string): Promise<Response> {
-    const claims = { client_id: CLIENT_ID, scope, cnf: { jkt }, org_id: "org_1" };
+    const { nonce, organization = "" } = signIns.get(body.get("code") ?? "") ?? {};
+    const claims = { client_id: CLIENT_ID, scope, cnf: { jkt }, org_id: `org_${organization}`, org_name: organization };
     const accessToken = await sign(claims, "at+JWT", `${ISSUER}/org/`);
     const atHash = createHash("sha256").update(accessToken).digest().subarray(0, 16).toString("base64url");
-    const nonce = nonces.get(body.get("code") ?? "");
     const idToken = await sign({ nonce, at_hash: atHash, name: "Ada Lovelace", auth_time: Math.floor(Date.now() / 1000), acr: "urn:sigilen:aal:2" }, "JWT", CLIENT_ID);
     const refreshToken = `refresh-${tokens.length}-token`;
+    organizations.set(accessToken, organization);
     tokens.push(accessToken, idToken, refreshToken);
     return json({ access_token: accessToken, id_token: idToken, refresh_token: refreshToken, token_type: "DPoP", expires_in: 600, scope });
   }
 
-  function organization(method: string, path: string): Response {
+  function organizationApi(method: string, path: string, organization: string): Response {
     calls.push(`${method} ${path}`);
     if (method === "GET" && path === "") {
-      return json({ id: "org_1", name: "acme", display_name: "Acme", contacts: [], access: { profile: "manage", members: "view", domains: "manage" }, full_admin: false });
+      return json({ id: `org_${organization}`, name: organization, display_name: organization, contacts: [], access: { profile: "manage", members: "view", domains: "manage" }, full_admin: false });
     }
-    if (method === "GET" && path === "/members") return json({ members: [MEMBER], next_cursor: null });
+    if (method === "GET" && path === "/members") return json({ members: [MEMBER], next_cursor: null, unfinished: false, unread: 0 });
     if (method === "GET" && path === "/domains") return json({ domains: [] });
     if (method === "POST" && path === "/domains" && stepUp) {
       return json({ error: "insufficient_user_authentication" }, 401, {
@@ -92,29 +96,35 @@ export async function createFakeSigilen(scope = DEFAULT_SCOPE) {
       });
     }
     if (url.pathname === "/jwks.json") return json({ keys: [jwk] });
-    if (url.pathname === "/revoke") return new Response(null, { status: 200 });
+    if (url.pathname === "/revoke") {
+      revoked.push(new URLSearchParams(String(init.body)).get("token") ?? "");
+      return new Response(null, { status: 200 });
+    }
     const jkt = await proofKey(headers.get("dpop"));
     if (url.pathname === "/token") {
       assert.equal(headers.get("authorization"), `Basic ${btoa(`${CLIENT_ID}:${CLIENT_SECRET}`)}`);
       return token(new URLSearchParams(String(init.body)), jkt);
     }
     assert.ok(url.pathname.startsWith("/org/v1"));
-    assert.ok(tokens.includes((headers.get("authorization") ?? "").replace(/^DPoP /, "")));
-    return organization(init.method ?? "GET", url.pathname.slice("/org/v1".length));
+    const organization = organizations.get((headers.get("authorization") ?? "").replace(/^DPoP /, ""));
+    assert.ok(organization !== undefined);
+    return organizationApi(init.method ?? "GET", url.pathname.slice("/org/v1".length), organization);
   };
 
   return {
     fetch: fetchImpl,
     tokens,
     calls,
+    revoked,
+    refreshTokens: () => tokens.filter((token) => token.startsWith("refresh-")),
     requireStepUp: () => {
       stepUp = true;
     },
     /** The person signs in: the address the browser is sent back to. */
     signIn(address: string): string {
       const query = new URL(address).searchParams;
-      const code = `code-${nonces.size}`;
-      nonces.set(code, query.get("nonce") ?? "");
+      const code = `code-${signIns.size}`;
+      signIns.set(code, { nonce: query.get("nonce") ?? "", organization: query.get("organization") ?? "" });
       return `${query.get("redirect_uri")}?${new URLSearchParams({ code, state: query.get("state") ?? "", iss: ISSUER })}`;
     },
   };

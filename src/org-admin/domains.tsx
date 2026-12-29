@@ -1,5 +1,5 @@
 import type { OrganizationDomainCheck } from "@sigilen/auth";
-import { useAdminContext } from "./context.js";
+import { useAdminContext, useOrganizationApi } from "./context.js";
 import { ActionButton, ConfirmButton, Form, Gate, Input, readState, Section, useTranslate, type Inner, type PartProps } from "./parts.js";
 import { named, type OrganizationAdminTextKey } from "./text.js";
 import { useChange } from "./use-change.js";
@@ -23,7 +23,8 @@ export function DomainList(part: PartProps) {
 }
 
 function Domains({ part, t, manage }: Inner) {
-  const { api, revisions } = useAdminContext();
+  const { revisions } = useAdminContext();
+  const api = useOrganizationApi();
   const change = useChange("domains");
   const read = useLoad(() => api.listDomains(), [api, revisions.domains]);
   return (
@@ -82,7 +83,7 @@ function Domains({ part, t, manage }: Inner) {
           className="sigilen-org-form"
           onSubmit={async (value, form) => {
             const result = await change.run(() => api.claimDomain(value("domain")), { say: () => t("domains.claimed") });
-            if (result !== null) form.reset();
+            if (result?.status === "done") form.reset();
           }}
         >
           <Input label={t("domains.domain")} name="domain" required maxLength={253} />

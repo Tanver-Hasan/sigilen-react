@@ -1,21 +1,22 @@
-import { useAdminContext } from "./context.js";
+import { useAdminContext, useOrganizationApi } from "./context.js";
 import { ConfirmButton, Gate, ActionButton, MoreButton, readState, Section, useDay, useTranslate, type Inner, type PartProps } from "./parts.js";
 import { named } from "./text.js";
 import { useChange } from "./use-change.js";
 import { usePages } from "./use-load.js";
 
-/** The changes that wait for a second administrator. One with full access decides, and never their own. */
+/** The changes that wait for a second administrator. One who holds the right to approve decides, and never their own. */
 export function ApprovalsInbox(part: PartProps) {
   const t = useTranslate(part.text);
   return (
     <Gate section={null} part={part} name="approvals" title={t("approvals.title")} t={t}>
-      {(_manage, { fullAdmin }) => <Approvals part={part} t={t} manage={fullAdmin} />}
+      {(_manage, { mayDecideApprovals }) => <Approvals part={part} t={t} manage={mayDecideApprovals} />}
     </Gate>
   );
 }
 
 function Approvals({ part, t, manage }: Inner) {
-  const { api, revisions } = useAdminContext();
+  const { revisions } = useAdminContext();
+  const api = useOrganizationApi();
   const day = useDay();
   const change = useChange("overview");
   const pages = usePages(

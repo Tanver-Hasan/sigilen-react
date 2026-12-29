@@ -21,9 +21,9 @@ export interface AppOptions {
 
 /**
  * What the page may do. A scope the person's own role does not cover is left out of the token by Sigilen. An administrator
- * with full access counts as one here only when every section is asked for, also one that the page has no part for.
+ * who may change other administrators can do so here only when every section is asked for, also one that the page has no part for.
  */
-const SECTIONS = ["profile", "members", "roles", "sso", "scim", "domains", "security", "log_streams", "branding"];
+const SECTIONS = ["profile", "members", "roles", "sso", "scim", "domains", "security", "log_streams", "branding", "agents"];
 export const SCOPE = [
   "openid profile email offline_access",
   ...SECTIONS.flatMap((section) => [`org:${section}:read`, `org:${section}:manage`]),
@@ -54,9 +54,10 @@ export function createApp({ issuer, clientId, clientSecret, origin, dpopKey, log
     now,
   );
 
+  /** Who is signed in, and for which organization. */
   const signedIn = (request: Request) => {
-    const session = sessions.find(sessionId(request, cookieName));
-    return session?.client.getSnapshot().status === "authenticated" ? session : null;
+    const current = sessions.find(sessionId(request, cookieName))?.current ?? null;
+    return current?.client.getSnapshot().status === "authenticated" ? current : null;
   };
 
   const organizationApi = createOrganizationApiProxy({
@@ -66,22 +67,32 @@ export function createApp({ issuer, clientId, clientSecret, origin, dpopKey, log
     log: ({ event, code }) => log?.({ event: `organization_api_${event}`, code }),
   });
 
-  /** Also the step-up: the page sends the values of the challenge along. */
+  /**
+   * `step_up=1`: a stronger or fresh sign-in for the organization of the session, with the values of the challenge. The
+   * page does not name the organization then: what it remembers can be older than the session.
+   */
   async function login(request: Request, query: URLSearchParams): Promise<Response> {
-    const organization = query.get("organization") ?? "";
+    const known = sessionId(request, cookieName);
+    const found = sessions.find(known);
+    const stepUp = query.has("step_up");
+    const signedInFor = found?.current?.organization ?? null;
+    if (stepUp && signedInFor === null) return redirect("/");
+    const organization = (stepUp ? signedInFor : query.get("organization")) ?? "";
     const acrValues = query.get("acr_values") ?? "";
     const maxAge = query.get("max_age") ?? "";
     if (!/^[\w.-]{1,128}$/.test(organization) || !/^[\w:./ -]{0,200}$/.test(acrValues) || !/^\d{0,6}$/.test(maxAge)) {
       return page("That address is not complete.", 400);
     }
-    const known = sessionId(request, cookieName);
-    const found = sessions.find(known);
+    // A link on another site must not move an administrator to an organization that they did not choose.
+    if (signedInFor !== null && signedInFor !== organization && !fromHere(request)) {
+      return page("You are signed in to another organization. To change it, sign out in the app first.", 403);
+    }
     const current = known !== null && found !== null ? { id: known, session: found } : sessions.start();
     if (current === null) return page("Too many people are signing in. Try again shortly.", 503);
-    const url = await current.session.client.loginUrl({
+    const url = await sessions.startSignIn(current.session, organization).loginUrl({
       organization,
       appState: safeReturnTo(query.get("return_to") ?? undefined),
-      ...(query.has("step_up") ? { prompt: "login" as const } : {}),
+      ...(stepUp ? { prompt: "login" as const } : {}),
       ...(acrValues !== "" ? { acrValues } : {}),
       ...(maxAge !== "" ? { maxAge: Number(maxAge) } : {}),
     });
@@ -90,20 +101,19 @@ export function createApp({ issuer, clientId, clientSecret, origin, dpopKey, log
 
   async function callback(request: Request, address: string): Promise<Response> {
     const id = sessionId(request, cookieName);
-    const session = sessions.find(id);
-    if (id === null || session === null) return page("This sign-in has expired. Start again.", 400);
-    const { appState } = await session.client.finishLogin(address);
-    return redirect(safeReturnTo(appState), cookie(sessions.renew(id, session)));
+    const signIn = sessions.find(id)?.pending ?? null;
+    if (id === null || signIn === null) return page("This sign-in has expired. Start again.", 400);
+    const { appState } = await signIn.client.finishLogin(address);
+    return redirect(safeReturnTo(appState), cookie(sessions.finishSignIn(id, signIn)));
   }
 
   async function logout(request: Request): Promise<Response> {
     // Another site can send this request with the cookie, but not with this header.
     if (request.headers.get(ORGANIZATION_PROXY_HEADER) === null) return json({ error: "invalid_request" }, 403);
     const id = sessionId(request, cookieName);
-    const session = sessions.find(id);
-    if (id === null || session === null) return json({ url: "/" });
-    const url = await session.client.logout({ returnTo: `${origin}/` });
-    sessions.end(id);
+    const client = sessions.find(id)?.current?.client;
+    const url = await client?.logout({ returnTo: `${origin}/` });
+    if (id !== null) sessions.end(id);
     return json({ url: url ?? "/" }, 200, { "set-cookie": cookie("", 0) });
   }
 
@@ -115,8 +125,9 @@ export function createApp({ issuer, clientId, clientSecret, origin, dpopKey, log
       if (request.method === "GET" && pathname === "/callback") return await callback(request, `${origin}${pathname}${search}`);
       if (request.method === "POST" && pathname === "/logout") return await logout(request);
       if (request.method === "GET" && pathname === "/session") {
-        const user = signedIn(request)?.client.getSnapshot().user ?? null;
-        return json({ signedIn: user !== null, name: user?.name ?? user?.email ?? null });
+        const current = signedIn(request);
+        const user = current?.client.getSnapshot().user ?? null;
+        return json({ signedIn: user !== null, name: user?.name ?? user?.email ?? null, organization: current?.organization ?? null });
       }
       return null;
     } catch (error) {
@@ -132,12 +143,18 @@ function sessionId(request: Request, name: string): string | null {
   return pair?.slice(name.length + 1) ?? null;
 }
 
+/** The page itself, or a person who typed the address. A browser too old to say so counts as another site. */
+function fromHere(request: Request): boolean {
+  return ["same-origin", "none"].includes(request.headers.get("sec-fetch-site") ?? "");
+}
+
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return Response.json(body, { status, headers: { "cache-control": "no-store", ...headers } });
 }
 
-function redirect(location: string, setCookie: string): Response {
-  return new Response(null, { status: 302, headers: { location, "set-cookie": setCookie, "cache-control": "no-store", "referrer-policy": "no-referrer" } });
+function redirect(location: string, setCookie?: string): Response {
+  const headers = { location, "cache-control": "no-store", "referrer-policy": "no-referrer" };
+  return new Response(null, { status: 302, headers: setCookie !== undefined ? { ...headers, "set-cookie": setCookie } : headers });
 }
 
 /** `text` is always one of the sentences above. */

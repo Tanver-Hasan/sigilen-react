@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { OrganizationChange, OrganizationPortalSection, StepUpChallenge } from "@sigilen/auth";
 import { useAdminContext, type RevisionKey } from "./context.js";
-import { outcomeOf, type Outcome } from "./outcome.js";
+import { changeOutcomeOf, outcomeOf, type Outcome } from "./outcome.js";
 
 export interface UseChangeResult {
   readonly busy: boolean;
   readonly outcome: Outcome | null;
-  /** Runs one change at a time and never repeats one by itself. Resolves with its value, or null when it did not happen. */
+  /**
+   * Runs one change at a time and never repeats one by itself. Resolves with its value, or null when it did not happen or
+   * when the part is no longer on screen. `reads`: it changes nothing.
+   */
   run<T>(
     change: () => Promise<OrganizationChange<T>>,
-    done: { readonly changes?: readonly RevisionKey[]; readonly say: (value: T) => string | Extract<Outcome, { kind: "warning" }> },
+    done: { readonly changes?: readonly RevisionKey[]; readonly reads?: boolean; readonly say: (value: T) => string | Extract<Outcome, { kind: "warning" }> },
   ): Promise<OrganizationChange<T> | null>;
   confirmSignIn(challenge: StepUpChallenge | null): void;
 }
@@ -29,7 +32,7 @@ export function useChange(section: OrganizationPortalSection): UseChangeResult {
   }, []);
 
   const run: UseChangeResult["run"] = useCallback(
-    async (change, { changes = [section === "overview" ? "profile" : section], say }) => {
+    async (change, { changes = [section === "overview" ? "profile" : section], reads = false, say }) => {
       if (running.current) return null;
       running.current = true;
       setBusy(true);
@@ -47,12 +50,16 @@ export function useChange(section: OrganizationPortalSection): UseChangeResult {
           changed("approvals");
           return result;
         }
+        for (const key of changes) changed(key);
+        // The part was closed, or shows another organization by now: a late answer says and saves nothing.
+        if (!mounted.current) return null;
         const said = say(result.value);
         settle(typeof said === "string" ? { kind: "done", text: said } : said);
-        for (const key of changes) changed(key);
         return result;
       } catch (error) {
-        settle(outcomeOf(error, section));
+        const became = reads ? outcomeOf(error, section) : changeOutcomeOf(error, section);
+        settle(became);
+        if (became.kind === "unknown") for (const key of changes) changed(key);
         return null;
       }
     },

@@ -1,5 +1,5 @@
 import type { OrganizationOverview } from "@sigilen/auth";
-import { useAdminContext } from "./context.js";
+import { useAdminContext, useOrganizationApi } from "./context.js";
 import { ActionButton, Form, Gate, HandoffButton, Input, Section, useTranslate, type Inner, type PartProps } from "./parts.js";
 import { useChange } from "./use-change.js";
 
@@ -14,7 +14,8 @@ export function OrganizationProfile(part: PartProps) {
 }
 
 function Profile({ part, t, manage, overview }: Inner & { readonly overview: OrganizationOverview }) {
-  const { api, loading } = useAdminContext();
+  const { loading } = useAdminContext();
+  const api = useOrganizationApi();
   const change = useChange("profile");
   const Subtitle = `h${Math.min((part.headingLevel ?? 2) + 1, 6)}` as "h2" | "h3" | "h4" | "h5" | "h6";
   return (

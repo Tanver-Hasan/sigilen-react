@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { OrganizationMember } from "@sigilen/auth";
-import { useAdminContext } from "./context.js";
+import { useAdminContext, useOrganizationApi } from "./context.js";
 import {
   ActionButton,
   ConfirmButton,
@@ -40,12 +40,13 @@ export function MemberList({ onSelect, ...part }: MemberListProps) {
 }
 
 function Members({ part, t, onSelect }: Inner & Pick<MemberListProps, "onSelect">) {
-  const { api, revisions } = useAdminContext();
+  const { revisions } = useAdminContext();
+  const api = useOrganizationApi();
   const [{ search, status }, setFilter] = useState<{ readonly search: string; readonly status: "" | "active" | "inactive" }>({ search: "", status: "" });
   const pages = usePages(
     async (cursor) => {
       const page = await api.listMembers({ search, ...(status !== "" ? { status } : {}), ...(cursor !== undefined ? { cursor } : {}) });
-      return { items: page.members, nextCursor: page.nextCursor };
+      return { items: page.members, nextCursor: page.nextCursor, note: { unfinished: page.unfinished, unread: page.unread } };
     },
     [api, search, status, revisions.members],
   );
@@ -73,7 +74,10 @@ function Members({ part, t, onSelect }: Inner & Pick<MemberListProps, "onSelect"
           {t("members.show")}
         </ActionButton>
       </Form>
-      <div role="status">{members.length === 0 && !pages.loading ? t("members.empty") : null}</div>
+      <div role="status">
+        {pages.loading || pages.error !== null ? null : pages.note?.unfinished ? t("members.unfinished") : members.length === 0 ? t("members.empty") : null}
+        {!pages.loading && pages.note !== undefined && pages.note.unread > 0 ? ` ${t("members.unread", { count: String(pages.note.unread) })}` : null}
+      </div>
       {members.length === 0 ? null : (
         <table className="sigilen-org-table">
           <thead>
@@ -128,7 +132,8 @@ export function MemberDetail({ userId, onRemoved, ...part }: MemberDetailProps) 
 }
 
 function Detail({ part, t, manage, userId, onRemoved }: Inner & Pick<MemberDetailProps, "userId" | "onRemoved">) {
-  const { api, revisions } = useAdminContext();
+  const { revisions } = useAdminContext();
+  const api = useOrganizationApi();
   const change = useChange("members");
   const [removed, setRemoved] = useState(false);
   const read = useLoad(async () => {
@@ -239,7 +244,7 @@ export function MemberSupportMenu({ userId, ...part }: MemberSupportMenuProps) {
 }
 
 function Support({ part, t, userId }: Inner & { readonly userId: string }) {
-  const { api } = useAdminContext();
+  const api = useOrganizationApi();
   const change = useChange("members");
   return (
     <Section part={part} name="member-support" title={t("support.title")} t={t} change={change} loading={false} ready>

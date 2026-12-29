@@ -4,8 +4,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { StrictMode, type ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, it, vi } from "vitest";
-import { ADA, createFakeOrganizationApi, OVERVIEW } from "../test-utils/fake-organization-api.js";
+import { ADA, AGENT_GRANT, AUDIT_EVENT, createFakeOrganizationApi, OVERVIEW } from "../test-utils/fake-organization-api.js";
 import {
+  AgentGrants,
   ApprovalsInbox,
   AuditLog,
   DomainList,
@@ -45,9 +46,11 @@ function mount(children: ReactNode, overrides: Partial<OrganizationApi> = {}, pr
   return { ...view, calls, named };
 }
 
-const withSections = (sections: OrganizationOverview["sections"], fullAdmin = false): Partial<OrganizationApi> => ({
-  getOverview: async () => ({ ...OVERVIEW, sections, fullAdmin }),
+const withSections = (sections: OrganizationOverview["sections"], rights: Partial<OrganizationOverview> = {}): Partial<OrganizationApi> => ({
+  getOverview: async () => ({ ...OVERVIEW, sections, fullAdmin: false, ...rights }),
 });
+/** The rest of a page of members, when the search was not cut short. */
+const WHOLE = { unfinished: false, unread: 0 };
 const failsWith = (code: string, status: number, options: Partial<ConstructorParameters<typeof OrganizationApiError>[1]> = {}) => {
   const error = new OrganizationApiError(code, { description: "words of the server", status, ...options });
   return () => Promise.reject(error);
@@ -75,6 +78,7 @@ const PARTS: readonly (readonly [string, ReactNode, OrganizationSection, string]
   ["SecurityPolicy", <SecurityPolicy />, "security", "Sign-in security"],
   ["LogStreams", <LogStreams />, "log_streams", "Log streams"],
   ["AuditLog", <AuditLog />, "audit", "Audit log"],
+  ["AgentGrants", <AgentGrants />, "agents", "Agents"],
 ];
 
 describe("every part", () => {
@@ -216,8 +220,8 @@ describe("reading", () => {
     const { named } = mount(<MemberList />, {
       listMembers: async ({ cursor } = {}) =>
         cursor === undefined
-          ? { members: [ADA], nextCursor: "c2" }
-          : { members: [{ ...ADA, userId: "u2", email: "bo@acme.example", status: "inactive" }], nextCursor: null },
+          ? { members: [ADA], nextCursor: "c2", ...WHOLE }
+          : { members: [{ ...ADA, userId: "u2", email: "bo@acme.example", status: "inactive" }], nextCursor: null, ...WHOLE },
     });
     await screen.findByText("ada@acme.example");
     click("Show more");
@@ -233,7 +237,7 @@ describe("reading", () => {
   it("drops the answer to an older question", async () => {
     const answers: ((members: readonly (typeof ADA)[]) => void)[] = [];
     mount(<MemberList />, {
-      listMembers: () => new Promise((resolve) => answers.push((members) => resolve({ members, nextCursor: null }))),
+      listMembers: () => new Promise((resolve) => answers.push((members) => resolve({ members, nextCursor: null, ...WHOLE }))),
     });
     await waitFor(() => assert.equal(answers.length, 1));
     await act(async () => answers[0]?.([]));
@@ -285,7 +289,7 @@ describe("a change", () => {
     assert.ok(document.activeElement === submit);
     await act(async () => finish());
     assert.equal(named("claimDomain").length, 1);
-    await said("alert", "The service cannot be reached. Try again shortly.");
+    await said("alert", /^There was no usable answer, so the change may have been made/);
   });
 
   it("202: says that nothing has changed yet, and the inbox reads again", async () => {
@@ -540,7 +544,7 @@ describe("the parts", () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     const { named } = mount(<AuditLog />, {
-      exportAuditEvents: async () => ({ from: "2026-12-01", to: "2026-12-02", events: [], truncated: true }),
+      exportAuditEvents: async () => ({ from: "2026-12-01", to: "2026-12-02", events: [AUDIT_EVENT], truncated: true }),
     });
     await screen.findByText("organization_updated");
     type("From", "2026-12-01");
@@ -550,15 +554,23 @@ describe("the parts", () => {
     await said("alert", /^The download stopped at its limit/);
     assert.deepEqual(named("exportAuditEvents"), [[{ from: "2026-12-01" }]]);
     assert.equal(createObjectURL.mock.calls.length, 1);
+    const reader = new FileReader();
+    const read = new Promise((resolve) => (reader.onload = resolve));
+    const [blob] = createObjectURL.mock.calls[0] ?? [];
+    assert.ok(blob !== undefined);
+    reader.readAsText(blob);
+    await read;
+    const [event] = JSON.parse(String(reader.result)).events;
+    assert.deepEqual([event.category, event.webhookEvent, event.actorType], ["organization", null, "user"]);
     vi.unstubAllGlobals();
   });
 
-  it("approvals: only a person with full access decides", async () => {
-    mount(<ApprovalsInbox />, withSections({ members: "manage" }, false));
+  it("approvals: only a person who may approve decides, whatever else they may change", async () => {
+    mount(<ApprovalsInbox />, withSections({ members: "manage" }, { fullAdmin: true, mayDecideApprovals: false }));
     await screen.findByText("Claim a domain");
     assert.ok(screen.queryByRole("button") === null);
     cleanup();
-    const { named } = mount(<ApprovalsInbox />);
+    const { named } = mount(<ApprovalsInbox />, withSections({ members: "view" }, { mayDecideApprovals: true }));
     fireEvent.click(await button("Approve: Claim a domain"));
     click("Approve");
     await said("status", /^Approved\./);
@@ -579,5 +591,186 @@ describe("the parts", () => {
     fireEvent.click(await button("Open the admin portal"));
     await said("alert", "This was done often in a short time. Try again later.");
     assert.ok(screen.queryByText("Closed") === null);
+  });
+});
+
+describe("another organization", () => {
+  /** A client whose person is signed in to `id`, with that organization's own members. */
+  const clientOf = (id: string, listMembers?: OrganizationApi["listMembers"]) =>
+    createFakeOrganizationApi({
+      getOverview: async () => ({ ...OVERVIEW, id }),
+      listMembers: listMembers ?? (async () => ({ members: [{ ...ADA, email: `ada@${id}.example` }], nextCursor: null, ...WHOLE })),
+    });
+  const tree = (api: OrganizationAdminProviderProps["api"], children: ReactNode, props: Partial<OrganizationAdminProviderProps> = {}) => (
+    <OrganizationAdminProvider api={api} onSignInRequired={() => {}} returnUrl={RETURN_URL} {...props}>
+      {children}
+    </OrganizationAdminProvider>
+  );
+
+  it("makes every call for the organization that is shown", async () => {
+    const { api, organizations } = clientOf("org_1");
+    render(tree(api, <MemberList />));
+    await screen.findByText("ada@org_1.example");
+    assert.deepEqual(new Set(organizations), new Set(["org_1"]));
+  });
+
+  it("another client: nothing of the old organization stays, not even what was typed", async () => {
+    const view = render(tree(clientOf("org_1").api, <MemberList />));
+    await screen.findByText("ada@org_1.example");
+    type("Search members", "typed");
+    view.rerender(tree(clientOf("org_2").api, <MemberList />));
+    assert.ok(screen.queryByText("ada@org_1.example") === null);
+    await screen.findByText("ada@org_2.example");
+    assert.equal((await screen.findByLabelText<HTMLInputElement>("Search members")).value, "");
+  });
+
+  it("another client: an answer for the old organization that arrives late is dropped", async () => {
+    let finish = () => {};
+    const slow = clientOf("org_1", () => new Promise((resolve) => (finish = () => resolve({ members: [ADA], nextCursor: null, ...WHOLE }))));
+    const view = render(tree(slow.api, <MemberList />));
+    await waitFor(() => assert.ok(slow.calls.some(({ name }) => name === "listMembers")));
+    view.rerender(tree(clientOf("org_2").api, <MemberList />));
+    await screen.findByText("ada@org_2.example");
+    await act(async () => finish());
+    assert.ok(screen.queryByText("ada@acme.example") === null);
+  });
+
+  it("another client: a portal address that arrives late is not opened", async () => {
+    let finish = () => {};
+    const navigate = vi.fn();
+    const slow = createFakeOrganizationApi({
+      createHandoff: () => new Promise((resolve) => (finish = () => resolve({ url: "https://acme.sigilen.example/org", expiresIn: 60 }))),
+    });
+    const view = render(tree(slow.api, <ManageInPortalButton />, { navigate }));
+    fireEvent.click(await screen.findByRole("button"));
+    assert.ok(slow.calls.some(({ name }) => name === "createHandoff"));
+    view.rerender(tree(clientOf("org_2").api, <ManageInPortalButton />, { navigate }));
+    await act(async () => finish());
+    assert.equal(navigate.mock.calls.length, 0);
+  });
+
+  it("organization_changed: says that nothing was changed, and shows the current organization on request", async () => {
+    let id = "org_1";
+    const { api, calls } = createFakeOrganizationApi({
+      getOverview: async () => ({ ...OVERVIEW, id }),
+      claimDomain: () => Promise.reject(new AuthError("organization_changed", "x")),
+    });
+    render(tree(api, <DomainList />));
+    await button("Add domain");
+    type("Domain", "new.example");
+    id = "org_2";
+    click("Add domain");
+    await said("alert", /^You are signed in to another organization now.*Nothing was changed\.$/);
+    click("Show the current organization");
+    await waitFor(() => assert.equal(screen.getByLabelText<HTMLInputElement>("Domain").value, ""));
+    assert.ok(screen.queryByText(/signed in to another organization/) === null);
+    assert.equal(calls.filter(({ name }) => name === "claimDomain").length, 1);
+  });
+
+  it("organization_changed while reading offers the same", async () => {
+    let id = "org_1";
+    const { api } = createFakeOrganizationApi({
+      getOverview: async () => ({ ...OVERVIEW, id }),
+      listMembers: async () => {
+        if (id === "org_1") throw new AuthError("organization_changed", "x");
+        return { members: [ADA], nextCursor: null, ...WHOLE };
+      },
+    });
+    render(tree(api, <MemberList />));
+    const show = await button("Show the current organization");
+    id = "org_2";
+    fireEvent.click(show);
+    await screen.findByText("ada@acme.example");
+  });
+});
+
+describe("an answer that says little", () => {
+  const submit = async () => {
+    await button("Add domain");
+    type("Domain", "new.example");
+    click("Add domain");
+  };
+
+  for (const code of ["network_error", "invalid_request"]) {
+    it(`a change without a usable answer (${code}): says that it may have been made, and reads again`, async () => {
+      const { named } = mount(<DomainList />, { claimDomain: () => Promise.reject(new AuthError(code, "x")) });
+      await submit();
+      await said("alert", /may have been made/);
+      await waitFor(() => assert.equal(named("listDomains").length, 2));
+      assert.equal(named("claimDomain").length, 1);
+      assert.equal(screen.getByLabelText<HTMLInputElement>("Domain").value, "new.example");
+    });
+  }
+
+  it("a refusal is still a refusal", async () => {
+    mount(<DomainList />, { claimDomain: failsWith("invalid_request", 400) });
+    await submit();
+    await waitFor(() => assert.ok(screen.getAllByRole("alert").some((node) => node.textContent !== "")));
+    assert.ok(screen.queryByText(/may have been made/) === null);
+  });
+
+  it("a download without an answer changed nothing", async () => {
+    mount(<AuditLog />, { exportAuditEvents: () => Promise.reject(new AuthError("network_error", "x")) });
+    fireEvent.click(await button("Download as JSON"));
+    await said("alert", "The service cannot be reached. Try again shortly.");
+  });
+
+  it("202: the form keeps what has to be the same the next time, but not a secret", async () => {
+    mount(<DomainList />, { claimDomain: async () => ({ status: "approval_required", approvalId: "a9", expiresAt: 1_800_000_000 }) });
+    await submit();
+    await said("status", /exactly the same values/);
+    assert.equal(screen.getByLabelText<HTMLInputElement>("Domain").value, "new.example");
+  });
+
+  it("a search that stopped at its limit does not say that there is nobody", async () => {
+    mount(<MemberList />, { listMembers: async () => ({ members: [], nextCursor: "c2", unfinished: true, unread: 3 }) });
+    await said("status", /^The search stopped at its limit.*3 accounts could not be read/);
+    assert.ok(screen.queryByText("No members found.") === null);
+    await button("Show more");
+  });
+
+  it("a member that only the portal can open: offers the portal", async () => {
+    mount(<MemberDetail userId="saml/ada" />, { getMember: failsWith("hosted_handoff_required", 403, { handoffSection: "members" }) });
+    await button(/portal/i);
+  });
+});
+
+describe("agents", () => {
+  it("lists what agents may do, and stops one after a question", async () => {
+    let grants = [AGENT_GRANT, { ...AGENT_GRANT, id: "g2", agent: { ...AGENT_GRANT.agent, purpose: "Reports" }, givenForOrganization: false }];
+    const { named } = mount(<AgentGrants />, {
+      listAgentGrants: async () => ({ grants, nextCursor: null }),
+      stopAgentGrant: async () => {
+        grants = grants.slice(1);
+        return { status: "done", value: undefined };
+      },
+    });
+    await screen.findByText("Reports");
+    screen.getByText("The member did not name this organization when they gave it.");
+    click("Stop Travel desk for ada@acme.example");
+    assert.equal(named("stopAgentGrant").length, 0);
+    click("Stop");
+    await said("status", "The permission was ended.");
+    assert.deepEqual(named("stopAgentGrant"), [["g1"]]);
+    await waitFor(() => assert.ok(screen.queryByText("Travel desk") === null));
+  });
+
+  it("asks for the step-up, and does not say that a permission ended", async () => {
+    const onSignInRequired = vi.fn();
+    mount(<AgentGrants />, { stopAgentGrant: failsWith("insufficient_user_authentication", 401, { challenge: STEP_UP }) }, { onSignInRequired });
+    fireEvent.click(await button("Stop Travel desk for ada@acme.example"));
+    click("Stop");
+    await waitFor(() => assert.ok(screen.queryByText("The permission was ended.") === null));
+    fireEvent.click(await button(/sign in|confirm/i));
+    assert.deepEqual(onSignInRequired.mock.calls, [[STEP_UP]]);
+  });
+
+  it("an empty page with more behind it is not the end", async () => {
+    mount(<AgentGrants />, {
+      listAgentGrants: async ({ cursor } = {}) => (cursor === undefined ? { grants: [], nextCursor: "c2" } : { grants: [AGENT_GRANT], nextCursor: null }),
+    });
+    await screen.findByText("There is nothing on this page. Show more to go on.");
+    click("Show more");
+    await screen.findByText("Travel desk");
   });
 });

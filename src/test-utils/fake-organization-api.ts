@@ -1,4 +1,4 @@
-import type { OrganizationApi, OrganizationMember, OrganizationOverview } from "@sigilen/auth";
+import type { OrganizationAgentGrant, OrganizationAuditEvent, OrganizationApi, OrganizationApiClient, OrganizationMember, OrganizationOverview } from "@sigilen/auth";
 
 export const OVERVIEW: OrganizationOverview = {
   id: "org_1",
@@ -16,8 +16,10 @@ export const OVERVIEW: OrganizationOverview = {
     audit: "view",
     log_streams: "manage",
     branding: "manage",
+    agents: "manage",
   },
   fullAdmin: true,
+  mayDecideApprovals: true,
 };
 
 export const ADA: OrganizationMember = {
@@ -30,12 +32,52 @@ export const ADA: OrganizationMember = {
   roles: [{ id: "r1", name: "Editor" }],
 };
 
+const THEME = {
+  primaryColor: "#123456",
+  secondaryColor: "#234567",
+  backgroundColor: "#ffffff",
+  textColor: "#000000",
+  logoUrl: null,
+  faviconUrl: null,
+  fontFamily: "Inter",
+  colorScheme: "light",
+};
+
+export const AGENT_GRANT: OrganizationAgentGrant = {
+  id: "g1",
+  agent: { id: "agt_1", purpose: "Travel desk", platform: "custom" },
+  member: { userId: "u1", email: "ada@acme.example" },
+  scopes: ["orders:read"],
+  createdAt: 1_700_000_000,
+  expiresAt: null,
+  givenForOrganization: true,
+};
+
+export const AUDIT_EVENT: OrganizationAuditEvent = {
+  id: "e1",
+  timestamp: "2026-12-01T10:00:00.000Z",
+  type: "organization_updated",
+  outcome: "success",
+  category: "organization",
+  webhookEvent: null,
+  actorType: "user",
+  actorId: "u1",
+  userId: null,
+  targetId: null,
+  reason: null,
+};
+
 const done = { status: "done", value: undefined } as const;
 
 type Calls = { readonly name: keyof OrganizationApi; readonly args: readonly unknown[] }[];
 
 /** An organization with one of everything. `overrides` answers differently; every call is recorded. */
-export function createFakeOrganizationApi(overrides: Partial<OrganizationApi> = {}): { readonly api: OrganizationApi; readonly calls: Calls } {
+export function createFakeOrganizationApi(overrides: Partial<OrganizationApi> = {}): {
+  readonly api: OrganizationApiClient;
+  readonly calls: Calls;
+  /** The organizations that calls were made for. */
+  readonly organizations: string[];
+} {
   const calls: Calls = [];
   const domain = {
     id: "d1",
@@ -54,20 +96,10 @@ export function createFakeOrganizationApi(overrides: Partial<OrganizationApi> = 
     lastError: null,
     lastAttemptAt: null,
   };
-  const event = {
-    id: "e1",
-    timestamp: "2026-12-01T10:00:00.000Z",
-    type: "organization_updated",
-    outcome: "success",
-    actorId: "u1",
-    userId: null,
-    targetId: null,
-    reason: null,
-  };
   const base: OrganizationApi = {
     getOverview: async () => OVERVIEW,
     updateProfile: async () => done,
-    listMembers: async () => ({ members: [ADA], nextCursor: null }),
+    listMembers: async () => ({ members: [ADA], nextCursor: null, unfinished: false, unread: 0 }),
     getMember: async () => ADA,
     setMemberStatus: async () => done,
     removeMember: async () => done,
@@ -91,6 +123,18 @@ export function createFakeOrganizationApi(overrides: Partial<OrganizationApi> = 
     verifyDomain: async () => ({ status: "done", value: "not_verified" }),
     removeDomain: async () => done,
     listConnections: async () => [{ id: "c1", kind: "oidc", name: "Entra", enabled: true, test: { passed: true, testedAt: 1_700_000_000 } }],
+    getConnection: async () => ({
+      id: "c1",
+      kind: "oidc",
+      name: "Entra",
+      enabled: true,
+      test: null,
+      createdAt: 1_700_000_000,
+      callbackUrl: "https://acme.sigilen.example/callback",
+      clientId: "abc",
+      discoveryUrl: null,
+      clientSecretExpiresAt: null,
+    }),
     getConnectionChange: async () => null,
     getProvisioning: async () => ({
       directories: [
@@ -103,8 +147,14 @@ export function createFakeOrganizationApi(overrides: Partial<OrganizationApi> = 
           lastActivityAt: null,
         },
       ],
+      groupRoles: null,
     }),
     revokeProvisioningToken: async () => done,
+    listProvisioningGroups: async () => ({ groups: [], groupCount: 0, nextCursor: null }),
+    setGroupRole: async () => ({ status: "done", value: { changed: true } }),
+    getBranding: async () => ({ effective: THEME, own: { ...THEME, primaryColor: null } }),
+    listAgentGrants: async () => ({ grants: [AGENT_GRANT], nextCursor: null }),
+    stopAgentGrant: async () => done,
     getSecurityPolicy: async () => ({
       allowedMethods: null,
       mfaRequired: true,
@@ -117,8 +167,8 @@ export function createFakeOrganizationApi(overrides: Partial<OrganizationApi> = 
     listLogStreams: async () => [logStream],
     createLogStream: async () => ({ status: "done", value: logStream }),
     deleteLogStream: async () => done,
-    listAuditEvents: async () => ({ events: [event], nextCursor: null }),
-    exportAuditEvents: async () => ({ from: "2026-12-01", to: "2026-12-02", events: [event], truncated: false }),
+    listAuditEvents: async () => ({ events: [AUDIT_EVENT], nextCursor: null }),
+    exportAuditEvents: async () => ({ from: "2026-12-01", to: "2026-12-02", events: [AUDIT_EVENT], truncated: false }),
     listApprovals: async () => ({
       approvals: [
         {
@@ -148,5 +198,13 @@ export function createFakeOrganizationApi(overrides: Partial<OrganizationApi> = 
       };
     },
   });
-  return { api, calls };
+  const organizations: string[] = [];
+  const client: OrganizationApiClient = {
+    getOverview: () => api.getOverview(),
+    forOrganization: (id) => {
+      organizations.push(id);
+      return api;
+    },
+  };
+  return { api: client, calls, organizations };
 }

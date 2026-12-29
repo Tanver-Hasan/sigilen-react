@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { OrganizationAuditExport, OrganizationAuditFilter } from "@sigilen/auth";
-import { useAdminContext } from "./context.js";
+import { useAdminContext, useOrganizationApi } from "./context.js";
 import { ActionButton, Form, Gate, Input, MoreButton, readState, Section, useTranslate, When, type Inner, type PartProps } from "./parts.js";
 import { useChange } from "./use-change.js";
 import { usePages } from "./use-load.js";
@@ -25,7 +25,8 @@ function saveFile(events: OrganizationAuditExport): void {
 }
 
 function Events({ part, t }: Inner) {
-  const { api, revisions } = useAdminContext();
+  const { revisions } = useAdminContext();
+  const api = useOrganizationApi();
   const change = useChange("audit");
   const [days, setDays] = useState<OrganizationAuditFilter>({});
   const pages = usePages(
@@ -55,6 +56,7 @@ function Events({ part, t }: Inner) {
           onClick={() =>
             void change.run(async () => ({ status: "done", value: await api.exportAuditEvents(days) }), {
               changes: [],
+              reads: true,
               say: (exported) => {
                 saveFile(exported);
                 return exported.truncated ? { kind: "warning", text: t("audit.truncated") } : t("audit.exported");
