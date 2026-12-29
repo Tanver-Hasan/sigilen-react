@@ -9,7 +9,7 @@ Instructions for any coding agent (Cursor, Claude Code, Codex, Copilot) working 
 | SDK | React bindings for `@sigilen/auth` (`Tanver-Hasan/sigilen-js`): provider, hooks and route guard |
 | Status | Pre-release. The package, toolchain, CI and the `examples/vite-react` sample exist (#5, #10). |
 | Source | `src/`. Tests: `src/**/*.test.ts(x)`, Vitest + React Testing Library + jsdom. |
-| Samples | `examples/vite-react` (Vite + React Router). Add Next.js only when an issue asks for it. |
+| Samples | `examples/vite-react` (Vite + React Router). `examples/organization-admin` (organization settings behind a Node.js server). Add Next.js only when an issue asks for it. |
 | Design | [DESIGN.md](./DESIGN.md): the decisions behind this SDK and what other SDKs do. Read it before changing behavior, and update it when a decision changes. |
 | Verify | `npm test` · `npm run typecheck` · `npm run build` · `npm run build --prefix examples/vite-react` |
 
