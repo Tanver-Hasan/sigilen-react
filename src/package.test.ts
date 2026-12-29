@@ -23,8 +23,10 @@ afterAll(() => {
 
 describe("the package build", () => {
   it('"use client" survives the build', () => {
-    const emitted = readFileSync(join(outDir, "index.js"), "utf8");
-    assert.ok(emitted.startsWith('"use client";'), `dist/index.js must start with "use client"; got: ${emitted.slice(0, 80)}`);
+    for (const entry of ["index.js", "org-admin/index.js"]) {
+      const emitted = readFileSync(join(outDir, entry), "utf8");
+      assert.ok(emitted.startsWith('"use client";'), `dist/${entry} must start with "use client"; got: ${emitted.slice(0, 80)}`);
+    }
   });
 
   it("the built package imports and exposes its API", async () => {
@@ -33,5 +35,12 @@ describe("the package build", () => {
     assert.equal(typeof mod["useAuth"], "function");
     assert.equal(typeof mod["useSession"], "function");
     assert.equal(typeof mod["useAuthClient"], "function");
+  });
+
+  it("the organization administration entry imports on its own", async () => {
+    const mod: Record<string, unknown> = await import(pathToFileURL(join(outDir, "org-admin", "index.js")).href);
+    assert.equal(typeof mod["OrganizationAdminProvider"], "function");
+    assert.equal(typeof mod["MemberList"], "function");
+    assert.equal(typeof mod["createOrganizationApi"], "function");
   });
 });

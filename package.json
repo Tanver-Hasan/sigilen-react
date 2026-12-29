@@ -25,6 +25,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./org-admin": {
+      "types": "./dist/org-admin/index.d.ts",
+      "import": "./dist/org-admin/index.js"
     }
   },
   "scripts": {
