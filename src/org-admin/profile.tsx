@@ -1,6 +1,6 @@
-import type { OrganizationContact, OrganizationOverview } from "@sigilen/auth";
+import type { OrganizationOverview } from "@sigilen/auth";
 import { useAdminContext } from "./context.js";
-import { ActionButton, ConfirmButton, Form, Gate, Input, Section, Select, useTranslate, type Inner, type PartProps } from "./parts.js";
+import { ActionButton, Form, Gate, HandoffButton, Input, Section, useTranslate, type Inner, type PartProps } from "./parts.js";
 import { useChange } from "./use-change.js";
 
 /** The organization's name, and who is told about changes to its sign-in. */
@@ -16,7 +16,6 @@ export function OrganizationProfile(part: PartProps) {
 function Profile({ part, t, manage, overview }: Inner & { readonly overview: OrganizationOverview }) {
   const { api, loading } = useAdminContext();
   const change = useChange("profile");
-  const contactKinds = (["technical", "security"] as const).map((kind) => ({ value: kind, label: t(`profile.contact.${kind}`) }));
   const Subtitle = `h${Math.min((part.headingLevel ?? 2) + 1, 6)}` as "h2" | "h3" | "h4" | "h5" | "h6";
   return (
     <Section part={part} name="profile" title={t("profile.title")} t={t} loading={loading} ready change={change}>
@@ -54,39 +53,10 @@ function Profile({ part, t, manage, overview }: Inner & { readonly overview: Org
               {contact.name !== null ? `${contact.name}, ` : ""}
               {contact.email} ({t(`profile.contact.${contact.kind}`)})
             </span>
-            {manage ? (
-              <ConfirmButton
-                busy={change.busy}
-                label={t("profile.removeContact", { email: contact.email })}
-                question={t("profile.confirmRemoveContact", { email: contact.email })}
-                t={t}
-                onConfirm={() => void change.run(() => api.removeContact(contact), { say: () => t("profile.contactRemoved") })}
-              >
-                {t("remove")}
-              </ConfirmButton>
-            ) : null}
           </li>
         ))}
       </ul>
-      {manage ? (
-        <Form
-          className="sigilen-org-form"
-          onSubmit={async (value, form) => {
-            const kind: OrganizationContact["kind"] = value("kind") === "security" ? "security" : "technical";
-            const result = await change.run(() => api.addContact({ kind, email: value("email"), name: value("name") }), {
-              say: () => t("profile.contactAdded"),
-            });
-            if (result !== null) form.reset();
-          }}
-        >
-          <Select label={t("profile.contactKind")} name="kind" options={contactKinds} />
-          <Input label={t("profile.contactEmail")} name="email" type="email" required maxLength={254} />
-          <Input label={t("profile.contactName")} name="name" maxLength={120} />
-          <ActionButton submit busy={change.busy}>
-            {t("profile.addContact")}
-          </ActionButton>
-        </Form>
-      ) : null}
+      {manage ? <HandoffButton section="profile" label={t("profile.manageContacts")} t={t} /> : null}
     </Section>
   );
 }

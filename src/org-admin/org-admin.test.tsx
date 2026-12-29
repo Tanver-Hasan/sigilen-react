@@ -392,26 +392,20 @@ describe("asking before a change", () => {
 });
 
 describe("the parts", () => {
-  it("profile: renames, and adds and removes a contact", async () => {
-    const { named } = mount(<OrganizationProfile />);
+  it("profile: renames, and changes contacts in the portal only", async () => {
+    const { named } = mount(<OrganizationProfile />, {}, { navigate: vi.fn() });
     await button("Save");
     type("Name", "Acme Ltd");
     click("Save");
     await said("status", "Saved.");
     assert.deepEqual(named("updateProfile"), [[{ displayName: "Acme Ltd" }]]);
     await waitFor(() => assert.equal(named("getOverview").length, 2));
-    type("Kind", "security");
-    type("Email address", "soc@acme.example");
-    click("Add contact");
-    await said("status", "Contact added.");
-    assert.deepEqual(named("addContact"), [[{ kind: "security", email: "soc@acme.example", name: "" }]]);
-    click("Remove contact it@acme.example");
-    click("Remove");
-    await said("status", "Contact removed.");
-    assert.deepEqual(named("removeContact"), [[OVERVIEW.contacts[0]]]);
+    screen.getByText("IT, it@acme.example (Technical)");
+    click("Change contacts");
+    await waitFor(() => assert.deepEqual(named("createHandoff"), [[{ section: "profile", returnUrl: RETURN_URL }]]));
   });
 
-  it("member: offers only roles the caller may hand out, and changes roles, status and membership", async () => {
+  it("member: offers the roles that the member does not have, and changes roles, status and membership", async () => {
     const onRemoved = vi.fn();
     const { named } = mount(<MemberDetail userId="u1" onRemoved={onRemoved} />);
     await button("Add a role");
@@ -432,18 +426,17 @@ describe("the parts", () => {
     await waitFor(() => assert.ok(screen.queryByText("Editor") === null));
   });
 
-  it("member help: shows only what the server offers, and says how far a sign-out went", async () => {
+  it("member help: says how far a sign-out went, and why something is refused", async () => {
     mount(<MemberSupportMenu userId="u1" />, {
-      getMemberSupport: async () => ({
-        password_reset: { allowed: false, reason: "support_no_password" },
-        end_sessions: { allowed: true, reason: null },
-      }),
+      sendPasswordReset: failsWith("not_allowed_by_policy", 403, { reason: "support_not_allowed" }),
     });
     await button("Sign out everywhere");
-    assert.ok(screen.queryByRole("button", { name: /password|two-step/ }) === null);
     click("Sign out everywhere");
     click("Sign out everywhere");
     await said("status", /^The member's access to this organization was ended/);
+    click("Send a password reset email");
+    click("Send a password reset email");
+    await said("alert", "The application's administrator does not allow this.");
   });
 
   it("member help: the second factor is reset in the portal only", async () => {
@@ -474,7 +467,6 @@ describe("the parts", () => {
       invite: async ({ email }) => ({ status: "done", value: { id: "i2", email, expiresAt: 1_800_000_000, emailSent: false } }),
     });
     await button("Send invitation");
-    assert.ok(screen.queryByLabelText("Owner") === null);
     type("Email address", "cy@acme.example");
     fireEvent.click(screen.getByLabelText("Viewer"));
     click("Send invitation");
@@ -511,7 +503,7 @@ describe("the parts", () => {
     fireEvent.click(await button("Revoke token Entra"));
     click("Revoke");
     await said("status", "Token revoked.");
-    assert.deepEqual(named("revokeProvisioningToken"), [["dir1", "t1"]]);
+    assert.deepEqual(named("revokeProvisioningToken"), [["t1"]]);
     click("Set up and create tokens");
     await waitFor(() => assert.deepEqual(named("createHandoff"), [[{ section: "scim", returnUrl: RETURN_URL }]]));
   });

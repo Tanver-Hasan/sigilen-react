@@ -25,7 +25,7 @@ export const ADA: OrganizationMember = {
   username: "ada",
   email: "ada@acme.example",
   status: "active",
-  source: null,
+  source: "manual",
   joinedAt: 1_700_000_000,
   roles: [{ id: "r1", name: "Editor" }],
 };
@@ -67,8 +67,6 @@ export function createFakeOrganizationApi(overrides: Partial<OrganizationApi> = 
   const base: OrganizationApi = {
     getOverview: async () => OVERVIEW,
     updateProfile: async () => done,
-    addContact: async () => done,
-    removeContact: async () => done,
     listMembers: async () => ({ members: [ADA], nextCursor: null }),
     getMember: async () => ADA,
     setMemberStatus: async () => done,
@@ -76,14 +74,9 @@ export function createFakeOrganizationApi(overrides: Partial<OrganizationApi> = 
     grantRole: async () => done,
     removeRole: async () => done,
     listAssignableRoles: async () => [
-      { id: "r2", name: "Viewer", assignable: true },
-      { id: "r3", name: "Owner", assignable: false },
+      { id: "r1", name: "Editor" },
+      { id: "r2", name: "Viewer" },
     ],
-    getMemberSupport: async () => ({
-      password_reset: { allowed: true, reason: null },
-      end_sessions: { allowed: true, reason: null },
-      reset_second_factor: { allowed: true, reason: null },
-    }),
     sendPasswordReset: async () => done,
     endSessions: async () => ({ status: "done", value: { scope: "organization_only" } }),
     listInvitations: async () => ({ invitations: [{ id: "i1", email: "bo@acme.example", expiresAt: 1_800_000_000 }], nextCursor: null }),

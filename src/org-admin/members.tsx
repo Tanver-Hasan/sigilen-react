@@ -41,7 +41,7 @@ export function MemberList({ onSelect, ...part }: MemberListProps) {
 
 function Members({ part, t, onSelect }: Inner & Pick<MemberListProps, "onSelect">) {
   const { api, revisions } = useAdminContext();
-  const [{ search, status }, setFilter] = useState<{ readonly search: string; readonly status: "" | OrganizationMember["status"] }>({ search: "", status: "" });
+  const [{ search, status }, setFilter] = useState<{ readonly search: string; readonly status: "" | "active" | "inactive" }>({ search: "", status: "" });
   const pages = usePages(
     async (cursor) => {
       const page = await api.listMembers({ search, ...(status !== "" ? { status } : {}), ...(cursor !== undefined ? { cursor } : {}) });
@@ -134,7 +134,7 @@ function Detail({ part, t, manage, userId, onRemoved }: Inner & Pick<MemberDetai
   const read = useLoad(async () => {
     if (removed) return null;
     const [member, roles] = await Promise.all([api.getMember(userId), manage ? api.listAssignableRoles() : []]);
-    return { member, assignable: roles.filter(({ id, assignable }) => assignable && !member.roles.some((role) => role.id === id)) };
+    return { member, assignable: roles.filter(({ id }) => !member.roles.some((role) => role.id === id)) };
   }, [api, manage, removed, revisions.members]);
   const { member, assignable } = read.data ?? { member: null, assignable: [] };
   const name = member === null ? "" : nameOf(member);
@@ -228,7 +228,7 @@ export interface MemberSupportMenuProps extends PartProps {
   readonly userId: string;
 }
 
-/** What an administrator can do for a member who is locked out. Shows only what the server offers for this member. */
+/** What an administrator can do for a member who is locked out. The tenant decides what is allowed, and a refusal says so. */
 export function MemberSupportMenu({ userId, ...part }: MemberSupportMenuProps) {
   const t = useTranslate(part.text);
   return (
@@ -239,41 +239,33 @@ export function MemberSupportMenu({ userId, ...part }: MemberSupportMenuProps) {
 }
 
 function Support({ part, t, userId }: Inner & { readonly userId: string }) {
-  const { api, revisions } = useAdminContext();
+  const { api } = useAdminContext();
   const change = useChange("members");
-  const read = useLoad(() => api.getMemberSupport(userId), [api, revisions.members]);
-  const offers = read.data ?? {};
-  const nothing = !Object.values(offers).some(({ allowed }) => allowed);
   return (
-    <Section part={part} name="member-support" title={t("support.title")} t={t} change={change} {...readState(read, read.data !== null)}>
-      {nothing ? <p>{t("support.empty")}</p> : null}
+    <Section part={part} name="member-support" title={t("support.title")} t={t} change={change} loading={false} ready>
       <div className="sigilen-org-actions">
-        {offers.password_reset?.allowed === true ? (
-          <ConfirmButton
-            busy={change.busy}
-            question={t("support.confirmPasswordReset")}
-            t={t}
-            onConfirm={() => void change.run(() => api.sendPasswordReset(userId), { changes: [], say: () => t("support.passwordResetSent") })}
-          >
-            {t("support.password_reset")}
-          </ConfirmButton>
-        ) : null}
-        {offers.end_sessions?.allowed === true ? (
-          <ConfirmButton
-            busy={change.busy}
-            question={t("support.confirmEndSessions")}
-            t={t}
-            onConfirm={() =>
-              void change.run(() => api.endSessions(userId), {
-                changes: [],
-                say: ({ scope }) => t(scope === "everything" ? "support.sessionsEnded" : "support.organizationSessionsEnded"),
-              })
-            }
-          >
-            {t("support.end_sessions")}
-          </ConfirmButton>
-        ) : null}
-        {offers.reset_second_factor?.allowed === true ? <HandoffButton section="members" label={t("support.reset_second_factor")} t={t} /> : null}
+        <ConfirmButton
+          busy={change.busy}
+          question={t("support.confirmPasswordReset")}
+          t={t}
+          onConfirm={() => void change.run(() => api.sendPasswordReset(userId), { changes: [], say: () => t("support.passwordResetSent") })}
+        >
+          {t("support.password_reset")}
+        </ConfirmButton>
+        <ConfirmButton
+          busy={change.busy}
+          question={t("support.confirmEndSessions")}
+          t={t}
+          onConfirm={() =>
+            void change.run(() => api.endSessions(userId), {
+              changes: [],
+              say: ({ scope }) => t(scope === "everything" ? "support.sessionsEnded" : "support.organizationSessionsEnded"),
+            })
+          }
+        >
+          {t("support.end_sessions")}
+        </ConfirmButton>
+        <HandoffButton section="members" label={t("support.reset_second_factor")} t={t} />
       </div>
     </Section>
   );

@@ -17,7 +17,7 @@ function Invite({ part, t }: Inner) {
   const { api, revisions } = useAdminContext();
   const change = useChange("members");
   const read = useLoad(() => api.listAssignableRoles(), [api, revisions.roles]);
-  const roles = (read.data ?? []).filter(({ assignable }) => assignable);
+  const roles = read.data ?? [];
   return (
     <Section part={part} name="invite" title={t("invitations.inviteTitle")} t={t} change={change} {...readState(read, read.data !== null)}>
       <form

@@ -98,7 +98,7 @@ function Provisioning({ part, t, manage }: Inner) {
                             label={t("scim.revoke", { token })}
                             question={t("scim.confirmRevoke", { token })}
                             t={t}
-                            onConfirm={() => void change.run(() => api.revokeProvisioningToken(directory.id, id), { say: () => t("scim.revoked") })}
+                            onConfirm={() => void change.run(() => api.revokeProvisioningToken(id), { say: () => t("scim.revoked") })}
                           >
                             {t("scim.revokeAction")}
                           </ConfirmButton>
