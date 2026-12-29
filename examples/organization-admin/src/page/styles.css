@@ -1,0 +1,236 @@
+/* The app's own look. The parts of @sigilen/react/org-admin bring class names and no styles. */
+:root {
+  --bg: #f4f6f8;
+  --panel: #ffffff;
+  --ink: #16202b;
+  --muted: #55636f;
+  --line: #ccd5dd;
+  --accent: #0a5c66;
+  --accent-ink: #ffffff;
+  --danger: #a63232;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101820;
+    --panel: #18222d;
+    --ink: #e8eef4;
+    --muted: #a3b1bf;
+    --line: #3a4a5a;
+    --accent: #4fc3cf;
+    --accent-ink: #08222a;
+    --danger: #ef8f8f;
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+header,
+main {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+header h1 {
+  margin: 0 auto 0 0;
+  font-size: 1.5rem;
+}
+
+main {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.narrow {
+  max-width: 26rem;
+}
+
+button {
+  min-height: 2.5rem;
+  padding: 0.25rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+button[type="submit"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+button[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+button[data-danger] {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+label {
+  display: block;
+}
+
+input:not([type="checkbox"]),
+select {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--muted);
+  border-radius: 0.4rem;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+
+section[data-sigilen-org] {
+  width: 100%;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--panel);
+  overflow-x: auto;
+}
+
+.sigilen-org-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.2rem;
+}
+
+.sigilen-org-title:focus {
+  outline: none;
+}
+
+/* Only its look depends on data-kind: a live region that is hidden first is often not read out. */
+.sigilen-org-outcome[data-kind] {
+  margin-bottom: 1rem;
+  padding: 0.6rem 0.9rem;
+  border-inline-start: 4px solid var(--accent);
+}
+
+.sigilen-org-outcome[data-kind="error"],
+.sigilen-org-outcome[data-kind="warning"] {
+  border-color: var(--danger);
+}
+
+.sigilen-org-form,
+.sigilen-org-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.sigilen-org-field {
+  flex: 1 1 14rem;
+}
+
+.sigilen-org-field p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+fieldset {
+  flex: 1 1 100%;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+}
+
+.sigilen-org-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sigilen-org-list button + button {
+  margin-inline-start: 0.5rem;
+}
+
+.sigilen-org-actions button + button {
+  margin-inline-start: 0;
+}
+
+.sigilen-org-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sigilen-org-list > li {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.sigilen-org-list > li > span {
+  margin-inline-end: 0.75rem;
+}
+
+.sigilen-org-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sigilen-org-table :is(th, td) {
+  padding: 0.5rem;
+  border-top: 1px solid var(--line);
+  text-align: start;
+}
+
+.sigilen-org-link {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+[data-status] {
+  color: var(--muted);
+}
+
+dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+dd {
+  margin: 0 0 0.5rem;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
