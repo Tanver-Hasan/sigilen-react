@@ -1,5 +1,7 @@
 # @sigilen/react
 
+[Guides](docs/wiki/Home.md) | [Quickstart](docs/wiki/Quickstart.md) | [Hooks](docs/wiki/Hooks-and-grants.md) | [Routing](docs/wiki/Routes-and-callbacks.md) | [Wiki](https://github.com/Tanver-Hasan/sigilen-react/wiki)
+
 React bindings for [`@sigilen/auth`](https://github.com/Tanver-Hasan/sigilen-js): a provider, hooks and a route guard. The protocol, token handling and security rules live in the core and in [CONTRACT.md](./CONTRACT.md); this package adds no protocol logic.
 
 ## Status
@@ -8,11 +10,12 @@ Pre-release. The provider, session hooks, grant hooks and route guard are availa
 
 ## Install
 
-`@sigilen/auth` is a peer dependency and is not on npm yet; install both packages from their GitHub Release tarballs. This repository is private for now, so the `@sigilen/react` download needs a GitHub token with access (for example `gh release download v0.1.0-alpha.0 -R Tanver-Hasan/sigilen-react`); the `@sigilen/auth` tarball is public.
+Install the adapter and its `@sigilen/auth` peer together from their public GitHub release tarballs in a React 18.2 or 19 app.
 
 ```bash
-npm install https://github.com/Tanver-Hasan/sigilen-react/releases/download/v0.1.0-alpha.0/sigilen-react-0.1.0-alpha.0.tgz
-npm install https://github.com/Tanver-Hasan/sigilen-js/releases/download/v0.1.0-alpha.2/sigilen-auth-0.1.0-alpha.2.tgz
+npm install \
+  https://github.com/Tanver-Hasan/sigilen-js/releases/download/v0.1.0-alpha.2/sigilen-auth-0.1.0-alpha.2.tgz \
+  https://github.com/Tanver-Hasan/sigilen-react/releases/download/v0.1.0-alpha.1/sigilen-react-0.1.0-alpha.1.tgz
 ```
 
 ## Use
