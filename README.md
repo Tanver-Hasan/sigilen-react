@@ -12,7 +12,7 @@ Pre-release. The provider, session hooks, grant hooks and route guard are availa
 
 ```bash
 npm install https://github.com/Tanver-Hasan/sigilen-react/releases/download/v0.1.0-alpha.0/sigilen-react-0.1.0-alpha.0.tgz
-npm install https://github.com/Tanver-Hasan/sigilen-js/releases/download/v0.1.0-alpha.0/sigilen-auth-0.1.0-alpha.0.tgz
+npm install https://github.com/Tanver-Hasan/sigilen-js/releases/download/v0.1.0-alpha.2/sigilen-auth-0.1.0-alpha.2.tgz
 ```
 
 ## Use
@@ -119,6 +119,53 @@ import { RequireAuth } from "@sigilen/react";
 - `loginOptions` passes `organization`, `connection`, `prompt` and friends through to `login`; `appState` is always the guard's own same-origin path.
 - A failed callback (`useAuth().redirectError`) or a rejected `login` renders `errorFallback` inside `role="alert"`, or the `fallback` when `errorFallback` isn't given. The guard never retries on its own: auto-signing-in again after a failed callback would loop across full page loads.
 - While the provider is still finishing a callback URL, the guard waits instead of starting a second sign-in that would abandon the code being redeemed.
+
+## Organization administration
+
+`@sigilen/react/org-admin` has the parts of a settings page where an administrator of a customer organization manages it: profile, members, invitations, help for a member, roles, domains, single sign-on and provisioning status, sign-in security, log streams, audit log, agents and approvals. It needs no `SigilenProvider`.
+
+```tsx
+import { createOrganizationApi, DomainList, MemberList, OrganizationAdminProvider } from "@sigilen/react/org-admin";
+
+const api = createOrganizationApi({ apiBase: "/api/organization" }); // your server's proxy
+
+<OrganizationAdminProvider
+  api={api}
+  returnUrl="https://app.example/settings"
+  onSignInRequired={(challenge) => startSignIn(challenge)}
+>
+  <MemberList />
+  <DomainList />
+</OrganizationAdminProvider>
+```
+
+**Where the tokens are.** The recommended way is a proxy on your own server, so that no token reaches the browser: see [examples/organization-admin](examples/organization-admin) and `@sigilen/auth/server`. Without a server, pass `createOrganizationApi({ issuer, auth })`, where `auth` is a client from `createAuthClient` that asks for the Organization API as its only resource.
+
+| Part | Section |
+| --- | --- |
+| `OrganizationProfile` | `profile` |
+| `MemberList`, `MemberDetail`, `MemberSupportMenu`, `InviteMember`, `InvitationList` | `members` |
+| `RoleList` | `roles` |
+| `DomainList` | `domains` |
+| `SsoStatus` | `sso` |
+| `ProvisioningStatus` | `scim` |
+| `SecurityPolicy` | `security` |
+| `LogStreams` | `log_streams` |
+| `AuditLog` | `audit` |
+| `AgentGrants` | `agents` |
+| `ApprovalsInbox` | everyone sees what they may; a person who may approve decides |
+| `ManageInPortalButton` | opens the hosted portal, at `section` when you give one |
+
+- **What a person sees.** A part shows nothing, and asks nothing, when its section is closed to the person. It has no buttons when they may only look. `MemberSupportMenu` always offers its actions to a person who may manage members: whether the tenant allows them is known only when one is tried. This is a courtesy: the server decides every call. `useOrganizationAdmin()` returns the same facts for parts of your own.
+- **Scopes.** Ask for the `org:*` scopes of the sections that you show. The buttons of `ApprovalsInbox` need `org:approvals:decide`, which Sigilen gives only to an administrator with full access. A person may change other administrators only when the sign-in asked for every section that is open to them, also one that you have no part for, such as `org:agents:*`.
+- **A hidden profile.** Sigilen does not give `org:profile:read` when the tenant hides the profile. The other parts work all the same: the sections and the organization then come from the token, without the display name and the contacts, and changes to other administrators are not offered.
+- **Another organization.** Every call names the organization on screen. When the person has signed in to another one since, for example in another tab, nothing is sent: the part says so and offers to show the current organization. A new `api`, or another organization in the answer, starts all parts again, and late answers are dropped. Keep your own state about members inside the provider, so that it goes too. `useOrganizationAdmin().api` is null until the organization is known.
+- **No usable answer.** After a timeout or an answer that cannot be read, a change may have been made. The part says that and reads its list again.
+- **A new sign-in.** `onSignInRequired` gets `{ acrValues, maxAge }` when the server wants a stronger or fresh sign-in, and `null` when the session has ended. Leave the page, or return a promise that resolves when a window of its own is done. The part then asks the person to repeat the change. It never repeats one by itself.
+- **Approvals.** When a change needs a second administrator, the part says that nothing has changed yet. Once it is approved, the change is made again with exactly the same values, a secret included. The form keeps them, except the secret.
+- **Secrets** are never shown here. Creating a provisioning token, resetting a second factor, and changing contacts or single sign-on open the hosted portal, which comes back to `returnUrl`. What the address says on the way back is only a hint: the parts read the data again.
+- **Text.** English by default. Pass `text` to the provider, or to one part, with the keys of `ORGANIZATION_ADMIN_TEXT`. `locale` is for dates.
+- **Look.** The package has no styles. Each part is a `<section data-sigilen-org>` with a class such as `sigilen-org-members`, plus your `className`; `headingLevel` sets its heading. Inside are `sigilen-org-title`, `-subtitle`, `-outcome` (`data-kind`), `-loading`, `-error`, `-form`, `-filter`, `-field`, `-list`, `-table`, `-actions`, `-record`, `-confirm`, `-button` (`data-danger`), `-link` and `-handoff`. States are in `data-status`. The example has [a stylesheet](examples/organization-admin/src/page/styles.css) to start from. Do not hide the empty live regions with `display: none`: screen readers then miss the first message.
 
 ## Develop
 

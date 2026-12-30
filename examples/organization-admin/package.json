@@ -1,0 +1,28 @@
+{
+  "name": "sigilen-react-sample-organization-admin",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --import tsx src/server/main.ts",
+    "start": "node --env-file-if-exists=.env --import tsx src/server/start.ts",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "test": "node --import tsx --test src/server/*.test.ts"
+  },
+  "dependencies": {
+    "@sigilen/auth": "https://github.com/Tanver-Hasan/sigilen-js/releases/download/v0.1.0-alpha.2/sigilen-auth-0.1.0-alpha.2.tgz",
+    "@sigilen/react": "file:../..",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "jose": "6.3.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vite": "8.4.1"
+  }
+}

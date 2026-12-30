@@ -57,5 +57,12 @@ jobs:
         run: npm test --prefix examples/vite-react
       - if: matrix.react == 19
         run: npm run build --prefix examples/vite-react
+      - name: Organization settings sample
+        if: matrix.react == 19
+        run: npm ci --prefix examples/organization-admin
+      - if: matrix.react == 19
+        run: npm test --prefix examples/organization-admin
+      - if: matrix.react == 19
+        run: npm run build --prefix examples/organization-admin
       - run: npx publint
       - run: npx attw --pack . --profile esm-only

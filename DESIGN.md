@@ -66,6 +66,15 @@ The package depends on no router. `<RequireAuth>` and `onRedirect` take the app'
 
 **Return paths are same-origin.** `<RequireAuth>` passes `location.pathname + search + hash` as `appState`. After the redirect, the app navigates only through the core's `safeReturnTo`, which refuses anything else (CONTRACT §2.7).
 
+**Organization administration is an entry of its own.** `@sigilen/react/org-admin` is for one page of an application, so the main entry does not load it. Its provider takes an `OrganizationApiClient` from the core and does not know whether a proxy or a token is behind it. The parts:
+
+- belong to one organization: its id is pinned into every call, and another organization or another client gives them a new key, so that nothing of the old one can be clicked;
+- show only what the server says the person may use, and leave every decision to the server;
+- never repeat a change after a new sign-in or an approval, because the person may have changed their mind;
+- say that the result is unknown when a change got no usable answer, because "try again" could make it twice;
+- hand off to the hosted portal for anything that shows a one-time secret;
+- have no styles and no state library: plain elements, class names, and text that can be replaced.
+
 ## What other React SDKs do
 
 | SDK | Kept | Not copied |
