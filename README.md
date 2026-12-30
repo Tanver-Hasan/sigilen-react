@@ -125,6 +125,8 @@ import { RequireAuth } from "@sigilen/react";
 
 ## Organization administration
 
+**Source build only:** the `0.1.0-alpha.1` release tarball exports only `@sigilen/react`. To use the `org-admin` entry, run `npm ci && npm run build` at the root of this checkout first. Then follow the [organization settings example](examples/organization-admin), which uses the local build.
+
 `@sigilen/react/org-admin` has the parts of a settings page where an administrator of a customer organization manages it: profile, members, invitations, help for a member, roles, domains, single sign-on and provisioning status, sign-in security, log streams, audit log, agents and approvals. It needs no `SigilenProvider`.
 
 ```tsx

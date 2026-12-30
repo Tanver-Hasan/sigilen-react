@@ -23,6 +23,18 @@ export function SettingsLinks() {
 
 ## Organization administration
 
+**Source build only.** The `0.1.0-alpha.1` release tarball exports only `@sigilen/react`, not `@sigilen/react/org-admin`. The sample uses a local dependency (`file:../..`). From the [React repository](https://github.com/Tanver-Hasan/sigilen-react) root, build the adapter before installing the sample:
+
+```sh
+npm ci
+npm run build
+cd examples/organization-admin
+npm ci
+cp -n .env.example .env
+```
+
+Configure the confidential application using the sample's tenant setup instructions, fill in the server-only `.env` and run `npm run dev` from the sample directory. This sample uses `http://localhost:5174/callback`, not the public SPA callback.
+
 The `@sigilen/react/org-admin` entry provides a separate `OrganizationAdminProvider`. It does not require `SigilenProvider`. The recommended [organization admin sample](https://github.com/Tanver-Hasan/sigilen-react/tree/main/examples/organization-admin) uses your own server session and an Organization API proxy at a same-origin path.
 
 1. Configure the proxy on the application server using `@sigilen/auth/server`. Request the issuer's `/org/` audience alone and the administrator scopes required by your UI.

@@ -1,6 +1,6 @@
 ## Run the Harbor Bank sample
 
-Use Node.js 22.22.2+ in the 22 line or 24.15+ in the 24 line. From the [source repository](https://github.com/Tanver-Hasan/sigilen-react), run `npm ci` and `npm run build` first. Register the public app from [Quickstart](Quickstart.md) and grant `accounts:read` and `transfers:write` on `https://api.harbor-bank.example`.
+Use Node.js 22.22.2+ in the 22 line or 24.15+ in the 24 line. From the [source repository](https://github.com/Tanver-Hasan/sigilen-react), run `npm ci` and `npm run build` first. Register the public app from [Quickstart](Quickstart.md). The default sample requests `openid profile email offline_access accounts:read transfers:write`. Allow refresh access and grant the two API scopes on `https://api.harbor-bank.example`.
 
 In terminal one, from the repository root:
 
