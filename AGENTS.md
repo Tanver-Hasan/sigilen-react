@@ -69,7 +69,7 @@ Every SDK ships at least one runnable sample in this repository (paths below). A
 
 ## Platform: React
 
-**Dependencies.** `@sigilen/auth` and `react` are **peer dependencies** (`@sigilen/auth` `^0.1.0-0`, React 18 and 19). Until `@sigilen/auth` is on npm, it is also a dev dependency on the sigilen-js GitHub Release tarball. Dev only: TypeScript, Vite, Vitest, React Testing Library, jsdom, `@types/react`. Nothing else at runtime.
+**Dependencies.** `@sigilen/auth` and `react` are **peer dependencies** (`@sigilen/auth` `^0.1.0-alpha.2`, React 18 and 19). Until `@sigilen/auth` is on npm, it is also a dev dependency on the sigilen-js GitHub Release tarball. Dev only: TypeScript, Vite, Vitest, React Testing Library, jsdom, `@types/react`. Nothing else at runtime.
 
 **Rules**
 - **No protocol logic** (CONTRACT §2.9). Discovery, PKCE, token checks, refresh, storage and locking belong to `@sigilen/auth`. If the adapter needs a behavior the core lacks, file an issue in `sigilen-js` and wait for it.
