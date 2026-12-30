@@ -8,7 +8,7 @@ MUST, MUST NOT and SHOULD are used as in RFC 2119.
 
 ## 1. Who the client is
 
-- Every client SDK is a **public client** (RFC 6749 §2.1): browser apps, single-page apps, native and mobile apps. It MUST NOT accept, store or send a client secret. Passing one fails with `client_secret_unsupported`. Server-side and confidential clients use a server SDK (section 14).
+- Every client SDK is a **public client** (RFC 6749 §2.1): browser apps, single-page apps, native and mobile apps. It MUST NOT accept, store or send a client secret. Passing one fails with `client_secret_unsupported`. Server-side and confidential clients use a server SDK (section 14). A package may have both, in separate entries: the rule is for the entry that a browser loads.
 - An SDK MUST NOT log, print, return in errors, or expose in observable state any access token, refresh token, ID token, authorization code, PKCE verifier, DPoP private key or `state`/`nonce` value.
 
 ## 2. Sign-in
@@ -24,6 +24,13 @@ MUST, MUST NOT and SHOULD are used as in RFC 2119.
    - Use the **system browser**: Android Custom Tabs, iOS `ASWebAuthenticationSession`. Never an embedded WebView.
    - Use a claimed HTTPS redirect (Android App Links, iOS Universal Links) where the app can claim one. Otherwise use a private-use scheme in reverse-domain form (`com.example.app:/callback`).
 9. Framework adapters add no protocol logic. They call the core.
+10. Native credential start (native SDKs, optional): when discovery has `native_authorization_endpoint`, an SDK MAY prove who the person is with an ID token from the platform's own sign-in sheet (Sign in with Apple, Sign in with Google) instead of the provider's web page.
+    - The SDK creates the transaction of item 3 first, then posts the code-flow parameters (`response_type=code`, S256 challenge, `state`, `nonce`, exact `redirect_uri`), the `connection` and the provider ID token as `subject_token` to that endpoint. The endpoint MUST be on the issuer's origin.
+    - The nonce given to the platform sheet is `base64url(SHA-256("sigilen-native-v1." + client_id + "." + code_challenge))`, without padding.
+    - The answer is an authorization `code` with `state` and `iss`, checked as items 3 and 4 require and redeemed with the verifier like any other code; or a `continue_uri`, which MUST be on the issuer's origin and is opened in the system browser (item 8), ending in the normal redirect for the same transaction.
+    - Tokens still come only from the authorization code grant (item 1). `interaction_required`, `invalid_request` or a missing endpoint MAY fall back to the browser sign-in with `connection`, without sending the provider token again.
+    - The provider ID token is covered by section 1: never logged, stored, or put in errors or state.
+    - Sign in with Apple returns an authorization code next to the ID token. When it does, the SDK sends that code in the same request as `provider_authorization_code`. It is never sent for another provider, and no discovery check is needed: a server that does not know the field ignores it. It is a secret like the provider ID token: never logged, stored, or put in errors or state.
 
 ## 3. ID token
 
@@ -124,6 +131,7 @@ Same capabilities and the same meaning on every platform, in that platform's nam
 | Session state | `subscribe` / `getSnapshot` (no tokens) | `StateFlow<SessionSnapshot>` | `AsyncStream<SessionSnapshot>` / `@Observable` |
 | Dispose | `destroy()` | `close()` | `invalidate()` |
 | My Account | `account` on `{issuer}/me/` | same methods | same methods |
+| Native credential sign-in | not applicable | `prepareNativeLogin(options)` / `completeNativeLogin(activity, attempt, idToken, connection)` | `startNativeLogin(.apple(connection:))`, `prepareNativeLogin(options)` / `completeNativeLogin(attempt, idToken:connection:)` |
 
 ## 12. Conformance scenarios
 
@@ -177,6 +185,12 @@ Every SDK has at least one automated test per scenario that applies to it. **The
 | C-85 | `GET /.well-known/passkey-endpoints` returns `enroll` and `manage` on the issuer. Any other origin is refused | all | |
 | C-86 | A passkey method keeps its device, transport, attestation, and usage fields. An export keeps `updated_at`. Verify sends `attestationResponse` and an optional name | all | |
 | C-87 | `hosted_url` is kept only when it is an account page on this issuer. Profile `errors` stay on the refusal | all | |
+| C-90 | Native request carries the code-flow parameters (`response_type=code`, S256 challenge, `state`, `nonce`, exact `redirect_uri`), `connection` and `subject_token`, and no secret | native | |
+| C-91 | Provider nonce derived from `client_id` and `code_challenge`: `tracker-ios` and `E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM` give `6H1bruj7ULZEYJ4VridihYdXOFwWUYYvBUI_uRnEOng` | native | |
+| C-92 | A `code` answer is redeemed with the stored verifier; a `state` or `iss` mismatch is refused; the transaction is consumed | native | |
+| C-93 | A `continue_uri` off the issuer origin is refused; on the issuer it opens the system browser and the redirect completes the same transaction | native | |
+| C-94 | The provider ID token never appears in snapshots, errors, logs or storage; `interaction_required` falls back to the browser sign-in | native | |
+| C-95 | Native Apple sign-in sends `provider_authorization_code` when Apple returns one; it never appears in snapshots, errors, logs or storage, and is not sent for other providers | native | |
 
 ## 13. Sigilen behavior to code against
 
@@ -184,6 +198,8 @@ Every SDK has at least one automated test per scenario that applies to it. **The
 - Public clients always get a rotated refresh token. Reusing a spent one revokes the grant. The reuse grace is off by default.
 - The token response includes `scope`.
 - Tenants may sign ID tokens with ES256, RS256 or ML-DSA-65 per client. `at_hash` is omitted for ML-DSA-65.
+- `native_authorization_endpoint` (`{issuer}/authorize/native`) is in discovery. It accepts an Apple or Google ID token only for a connection whose native sign-in the administrator switched on, checks its audience and nonce, and accepts each token once. A client that requires PAR or signed requests gets `invalid_request`.
+- `provider_authorization_code` on that endpoint is optional and for Apple only. Sigilen exchanges it with Apple, so that it can revoke Apple's tokens when the person deletes their account.
 - Successful redirects include `iss`. Discovery may require PAR. DPoP-bound clients get a `use_dpop_nonce` challenge on the first token request.
 - Public clients that send a DPoP proof get a refresh token bound to that key, and later refreshes need the same key.
 
@@ -193,6 +209,8 @@ A server SDK runs on a server the app owner controls, in Node.js, Bun, Deno or C
 
 - A **resource-server SDK** (`@sigilen/api`) checks the access tokens an API receives.
 - A **server login SDK** (`@sigilen/server`) signs people in to a server-rendered app as a **confidential client** (RFC 6749 §2.1) and keeps their tokens on the server.
+
+The entry `@sigilen/auth/server` of the browser core is a server SDK under this section, not a client SDK. It holds a confidential client and a proxy for the Organization API (14.6). The browser entry `@sigilen/auth` still refuses a client secret, and never imports the server entry.
 
 Section 1's second bullet, section 2 items 2 to 4, 6 and 7, sections 3 and 10, and section 5 items 2, 3 and 5 also apply to the server login SDK. A server SDK repository copies this file unchanged, like every other SDK.
 
@@ -253,7 +271,7 @@ Section 1's second bullet, section 2 items 2 to 4, 6 and 7, sections 3 and 10, a
 4. **Return path:** a same-origin path only (section 2 item 7). Anything else falls back to `/`.
 5. **Callback:**
    - The ID token is checked per section 3, including the signature.
-   - `token_type` must be `Bearer`.
+   - `token_type` must be `Bearer`, or `DPoP` when the SDK sent a proof with a key that stays on the server (section 9). A `Bearer` answer to a request that requires DPoP fails with `token_bound`.
    - An authorization `error` maps to a section 10 code. Server text is never reflected into HTML.
 6. **Session cookie:**
    - Tokens are kept on the server side of the cookie boundary. The cookie is compact JWE, `alg` `dir`, `enc` `A256GCM`. Its key is derived with HKDF-SHA256 from an app secret of at least 32 bytes, with a different `info` for sessions and for transactions.
@@ -341,3 +359,33 @@ Same rules as section 12: the test name starts with the ID.
 - `/logout` ends the browser session without a confirmation page when it gets a valid `id_token_hint` for that session. `post_logout_redirect_uri` must be registered.
 - Logout tokens are `typ` `logout+jwt`, live 120 seconds, carry `sub` and/or `sid`, and never carry `nonce`.
 - Access tokens are RFC 9068 JWTs (`typ` `at+JWT`, ES256 or RS256). Revocation is visible only through introspection, so an API that checks locally keeps accepting a revoked token until it expires.
+
+### 14.6 Organization API
+
+The Organization API is `{issuer}/org/v1`. An administrator of an organization manages it there from the application's own page.
+
+1. **Audience and scopes:** the audience is `{issuer}/org/`, exactly, and a sign-in names no other resource with it. Scopes are `org:<section>:read`, `org:<section>:manage`, `org:members:support` and `org:approvals:decide`. The sign-in names the organization.
+2. **Sender-constrained:** the token is bound with DPoP (section 9). A bearer token is not used.
+3. **Held changes:** `202` with `approval_id` means that nothing has changed. It is never reported as success.
+4. **Step-up:** `401` with `insufficient_user_authentication` hands `acr_values` and `max_age` to the application. The call is not repeated by the SDK.
+5. **One-time secrets** (a provisioning token, an invitation link, a temporary password) are never handed to the application, and a proxy never lets one through to the page. The SDK hands off to the hosted portal instead. A page with a token of its own gets Sigilen's answers directly, so the SDK there drops the secret and its documentation says so. The hand-off address MUST be on the issuer, and is never logged or shown.
+6. **The organization is named:** every call names the organization that the page shows. When the session's token is for another one, the call fails with `organization_changed` (409 from a proxy) before anything is sent to Sigilen. Only the call that asks which organization it is may name none.
+7. **Without the profile:** Sigilen leaves `org:profile:read` out when the tenant hides that section. The SDK then tells the page the organization and the sections from the token, and does not fail.
+8. **A proxy** on the application's server, for a page that has only the application's session cookie:
+   - It sends on only the routes, methods and query parameters it knows. It decodes each path segment once and refuses dot segments, encoded slashes and backslashes, control characters and empty segments. It builds the address itself.
+   - It refuses a request without its custom header, or one that `Sec-Fetch-Site` says comes from another origin.
+   - It sends on only the request and response headers on its lists. Cookies, `Authorization`, `DPoP`, `Origin` and forwarding headers are not on them.
+   - It follows no redirect, has a time limit and a size limit in both directions, and answers JSON only, with `Cache-Control: no-store`.
+   - A `401` other than a step-up becomes `login_required`. No token, proof, key or secret is in an answer or a log.
+9. **The entry `@sigilen/auth/server`** covers 14.1 and, of 14.3, items 1, 2, 5, 8 and 9 for tokens, and item 4 through a helper. The application keeps what those items need between requests, and does items 3, 6, 7, 10 and 11 itself: the cookies, a new session id after each sign-in, and the lifetimes. Refreshes are locked per session. When several processes serve one session, the application supplies the shared lock, whose name never holds a token or the session key.
+
+| ID | Scenario | Applies to |
+| --- | --- | --- |
+| OP-01 | Dot segments, encoded separators, absolute addresses, unknown routes, methods and query parameters → refused without a call to Sigilen | proxy |
+| OP-02 | No custom header, or another origin → 403 | proxy |
+| OP-03 | Only listed request and response headers pass | proxy |
+| OP-04 | Redirect, not JSON, too large or too slow, in either direction → refused | proxy |
+| OP-05 | Step-up challenge, `202` and refusals pass unchanged; any other 401 → `login_required` | proxy |
+| OP-06 | Routes with a one-time secret → `hosted_handoff_required`; a hand-off address off the issuer → refused | proxy, client |
+| OP-07 | Every call is bound to the server's key; one person's sign-out ends only their session; no token in any answer | proxy, server login |
+| OP-08 | A call that names another organization than the session's token, or none → refused without a call to Sigilen | proxy, client |
