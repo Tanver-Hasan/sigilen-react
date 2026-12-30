@@ -12,7 +12,7 @@ Pre-release. The provider, session hooks, grant hooks and route guard are availa
 
 ```bash
 npm install https://github.com/Tanver-Hasan/sigilen-react/releases/download/v0.1.0-alpha.0/sigilen-react-0.1.0-alpha.0.tgz
-npm install https://github.com/Tanver-Hasan/sigilen-js/releases/download/v0.1.0-alpha.0/sigilen-auth-0.1.0-alpha.0.tgz
+npm install https://github.com/Tanver-Hasan/sigilen-js/releases/download/v0.1.0-alpha.2/sigilen-auth-0.1.0-alpha.2.tgz
 ```
 
 ## Use
