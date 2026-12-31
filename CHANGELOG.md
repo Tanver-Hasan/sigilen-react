@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- #40: include the security policy, install both entry points in clean React consumers and require contract parity before releasing.
+
 - New entry `@sigilen/react/org-admin`: the parts of an organization settings page (profile, members, invitations, help for a member, roles, domains, single sign-on and provisioning status, sign-in security, log streams, audit log, agents, approvals and a button to the hosted portal), with `OrganizationAdminProvider` and `useOrganizationAdmin`. It needs `@sigilen/auth` 0.1.0-alpha.2 or later. The parts start again when the organization changes, and say so when a change was refused for that reason or when its result is not known.
 - `examples/organization-admin`: these parts behind the application's own server, with no token in the browser, and a production server for the finished page.
 

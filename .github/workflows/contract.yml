@@ -1,6 +1,7 @@
 name: Contract
 
 on:
+  workflow_call:
   pull_request:
   push:
     branches: [main]
@@ -24,10 +25,12 @@ jobs:
   contract:
     needs: probe
     if: always() && !cancelled()
-    runs-on: ${{ needs.probe.outputs.ok == 'true' && 'ubuntu-latest' || vars.SIGILEN_CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ needs.probe.outputs.ok == 'true' && 'ubuntu-latest' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && 'ubuntu-latest' || vars.SIGILEN_CI_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
       - name: CONTRACT.md matches sigilen-js main
         run: |
-          curl -fsSL https://raw.githubusercontent.com/Tanver-Hasan/sigilen-js/main/CONTRACT.md -o /tmp/CONTRACT.md
-          diff -u /tmp/CONTRACT.md CONTRACT.md
+          curl -fsSL https://raw.githubusercontent.com/Tanver-Hasan/sigilen-js/main/CONTRACT.md -o "$RUNNER_TEMP/CONTRACT.md"
+          diff -u "$RUNNER_TEMP/CONTRACT.md" CONTRACT.md
